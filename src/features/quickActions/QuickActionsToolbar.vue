@@ -130,10 +130,12 @@ const toaster = useToast();
 const eventBus = useEventBus();
 const projectStore = useProjectStore();
 
-// Хоткей вызывает ту же команду, что кнопка. Регистрация здесь, а не в
-// useHotkeyCommands: диалоги сохранения привязаны к рефам именно этого
-// экземпляра useQuickActionsToolbar (см. onMounted ниже), у второй копии
+// Хоткеи вызывают буквально те же action, что кнопки тулбара. Регистрация
+// здесь, а не в useHotkeyCommands: диалоги сохранения привязаны к рефам именно
+// этого экземпляра useQuickActionsToolbar (см. onMounted ниже), у второй копии
 // composable они пустые и сохранение молча ничего не открыло бы.
+// Alt+S и Ctrl+I живут рядом по той же причине «одна команда на кнопку и
+// хоткей»; доступны только на /3d — это задаёт скоуп scene3d из реестра.
 useHotkeys([
   {
     id: HOTKEY_IDS.SAVE_PROJECT,
@@ -143,6 +145,18 @@ useHotkeys([
     enabled: () => !projectStore.isSaving,
     handler: () => {
       actions.find(action => action.key === "saveProject")?.action();
+    },
+  },
+  {
+    id: HOTKEY_IDS.TOGGLE_STUKING,
+    handler: () => {
+      actions.find(action => action.key === "stuking")?.action();
+    },
+  },
+  {
+    id: HOTKEY_IDS.TOGGLE_PRODUCT_INFO,
+    handler: () => {
+      actions.find(action => action.key === "productInfo")?.action();
     },
   },
 ]);

@@ -147,6 +147,16 @@ const release = modifiers.subscribe(state => {
   `useHotkeyCommands`: диалоги сохранения привязаны к рефам конкретного
   экземпляра `useQuickActionsToolbar`, у второй копии composable они пустые.
   Работает и при фокусе в поле (`allowInInput`), гаснет, пока идёт сохранение.
+- `scene.stuking` — `Alt+S` в скоупе `scene3d`: примагничивание товаров друг к
+  другу при перетаскивании. Вызывает ту же команду, что кнопка-тумблер в
+  тулбаре (`QuickActionItem` с ключом `stuking`), поэтому зарегистрирован там
+  же, в `QuickActionsToolbar.vue`. Состояние — `SNAP_CONFIG.stuking`
+  (`Application/Room/SnapConfig.ts`): ref под геттером, чтобы коллайдер читал
+  поле как раньше, а кнопка подсвечивалась.
+- `scene.productInfo` — `Ctrl+I` в скоупе `scene3d`: режим «Информация о
+  товаре». Вызывает тот же `action`, что кнопка-тумблер тулбара с ключом
+  `productInfo`, и зарегистрирован там же. Состояние — `useProductInfoStore`,
+  наведение обрабатывает `ProductInfoHover`.
 - `toolbar.ruller` — `Alt+R`, **демо-биндинг**: вызывает ту же команду, что
   кнопка линейки в тулбаре. Снимается удалением блока в
   `commands/useHotkeyCommands.ts` и записи в реестре.
