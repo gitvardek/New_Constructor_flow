@@ -8,6 +8,7 @@ import { useConfigStore } from "@/store/appStore/useConfigStore";
 import { useMenuStore } from "@/store/appStore/useMenuStore";
 import InfoPopUp from "@/components/popUp/InfoPopUp.vue";
 import { computed, ref, onBeforeMount } from "vue";
+import { useClosable, CLOSE_PRIORITY } from "@/features/hotkeys";
 
 import { _URL } from "@/types/constants";
 import axios from "axios";
@@ -119,6 +120,22 @@ const closeInfoPopup = () => {
     image: "",
   };
 };
+
+// Esc закрывает панель тем же closeMenu, что и крестик
+useClosable({
+  id: "left-menu.tech",
+  priority: CLOSE_PRIORITY.LEFT_MENU,
+  isOpen: () => menuStore.openMenus.includes("tech"),
+  close: () => closeMenu("tech"),
+});
+
+// Инфо-окно товара лежит внутри панели, поэтому гаснет раньше неё
+useClosable({
+  id: "left-menu.productInfo",
+  priority: CLOSE_PRIORITY.LEFT_MENU_NESTED,
+  isOpen: () => isShowInfoPopup.value,
+  close: closeInfoPopup,
+});
 
 onBeforeMount(() => {
 

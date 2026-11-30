@@ -3,6 +3,7 @@
 // композициям не нужен Pinia ради реестра. Прецедент — useFullscreen.ts.
 
 import { ref } from "vue";
+import { createClosableStack } from "./closables/closableStack";
 import { HotkeyDispatcher } from "./core/HotkeyDispatcher";
 import { HotkeyRegistry } from "./core/HotkeyRegistry";
 import { ModifierTracker } from "./core/ModifierTracker";
@@ -15,6 +16,9 @@ export const hotkeysEnabled = ref(true);
 export const registry = new HotkeyRegistry();
 
 export const scopeStack = createScopeStack(SCOPES.GLOBAL);
+
+/** Слои, которые закрывает Esc: панели меню и окна внутри них. */
+export const closables = createClosableStack();
 
 /** Зажатые модификаторы. Запускается сам, пока есть подписчики. */
 export const modifiers = new ModifierTracker();

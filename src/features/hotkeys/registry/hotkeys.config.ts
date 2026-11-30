@@ -28,6 +28,8 @@ export const HOTKEY_IDS = {
     SAVE_PROJECT: "project.save",
     /** Alt+S — режим stuking: примагничивание товаров друг к другу. */
     TOGGLE_STUKING: "scene.stuking",
+    /** Esc — закрыть верхнюю открытую панель меню. */
+    UI_CLOSE_TOP: "ui.closeTop",
 } as const;
 
 export const HOTKEYS: THotkeyMeta[] = [
@@ -92,6 +94,13 @@ export const HOTKEYS: THotkeyMeta[] = [
         scope: SCOPES.SCENE_3D,
         title: "Примагничивание товаров",
         description: "При перетаскивании схлопывает зазор до соседа и ставит грани вровень с его гранями.",
+    },
+    {
+        id: HOTKEY_IDS.UI_CLOSE_TOP,
+        combo: "escape",
+        scope: SCOPES.GLOBAL,
+        title: "Закрыть панель",
+        description: "Закрывает верхнюю открытую панель меню: сначала правое меню, затем панели левого. Модальные окна — за popup.closeTop.",
     },
 ];
 

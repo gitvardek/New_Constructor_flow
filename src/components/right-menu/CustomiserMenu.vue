@@ -9,6 +9,7 @@ import { useEventBus } from "@/store/appliction/useEventBus";
 import { useUniformState } from "@/store/appliction/useUniformState";
 import { useMenuStore } from "@/store/appStore/useMenuStore";
 import { useAppData } from "@/store/appliction/useAppData";
+import { useClosable, CLOSE_PRIORITY } from "@/features/hotkeys";
 
 import RulerPage from "@/components/right-menu/customiser-pages/RulerRightPage.vue";
 import RailsRightPage from "./customiser-pages/RailsRightPage/RailsRightPage.vue";
@@ -68,6 +69,14 @@ const closeCustomiser = () => {
   customiserStore.hideCustomiserPopup();
   customiserStore.switchCustomiser("ruler");
 };
+
+// Esc закрывает кастомайзер тем же closeCustomiser, что и крестик в заголовке
+useClosable({
+  id: "right-menu.customiser",
+  priority: CLOSE_PRIORITY.RIGHT_MENU,
+  isOpen: () => customiserStore.isCustomiserOpen && showCustomiser.value,
+  close: closeCustomiser,
+});
 
 const checkSelect = (el) => {
   if (!el.object) {

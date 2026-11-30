@@ -6,6 +6,7 @@ import { useRoute } from "vue-router";
 import { usePopupStore } from "@/store/appStore/popUpsStore";
 import { useQuickActionsToolbar, type ActionKey } from "@/features/quickActions/useQuickActionsToolbar";
 import { useHotkeys } from "../composables/useHotkeys";
+import { closables } from "../runtime";
 import { useHotkeysStore } from "../useHotkeysStore";
 import { hasOpenNativeDialog } from "../guards";
 import { ESC_LOCKED_POPUPS, HOTKEY_IDS } from "../registry/hotkeys.config";
@@ -42,6 +43,14 @@ export const useHotkeyCommands = () => {
                 if (ESC_LOCKED_POPUPS.has(key)) return false;
 
                 popupStore.closePopup(key);
+            },
+        },
+        {
+            id: HOTKEY_IDS.UI_CLOSE_TOP,
+            handler: () => {
+                // Панели меню знают только свою кнопку закрытия, поэтому
+                // закрывашки регистрируют они сами (useClosable)
+                if (!closables.closeTop()) return false;
             },
         },
         {
