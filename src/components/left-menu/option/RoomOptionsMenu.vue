@@ -30,6 +30,7 @@ import { useMenuStore } from "@/store/appStore/useMenuStore";
 import { useAppData } from "@/store/appliction/useAppData";
 import { useRoomOptions } from "./roomOptions/useRoomOptons";
 import { useModelState } from "@/store/appliction/useModelState";
+import { useClosable, CLOSE_PRIORITY } from "@/features/hotkeys";
 
 import ClosePopUpButton from "@/components/ui/svg/ClosePopUpButton.vue";
 import RoomList from "./roomOptions/RoomList.vue";
@@ -206,6 +207,15 @@ const checkExtras = (
 const closeMenu = (menuType: MenuType) => {
   menuStore.closeMenu(menuType);
 };
+
+// Esc закрывает панель тем же closeMenu, что и крестик. Вложенный ColorSelector
+// кнопки закрытия не имеет, поэтому уходит вместе с панелью
+useClosable({
+  id: "left-menu.roomPar",
+  priority: CLOSE_PRIORITY.LEFT_MENU,
+  isOpen: () => menuStore.openMenus.includes("roomPar"),
+  close: () => closeMenu("roomPar"),
+});
 
 // Режим тонового отображения рендерера. Значение живёт в useSceneState и уходит
 // в сохранённый проект вместе с остальными его параметрами

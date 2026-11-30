@@ -22,6 +22,7 @@ import { useConstructor2DHistory } from "@/store/constructor2d/useConstructor2DH
 import { nextTick } from "vue";
 
 import { storeToRefs } from "pinia";
+import { useClosable, CLOSE_PRIORITY } from "@/features/hotkeys";
 
 const roomState = useRoomState();
 const schemeTransition = useSchemeTransition();
@@ -56,6 +57,24 @@ const constructor2dMenu = useC2DLeftMenuStore();
 
 const menuItemActive = ref<string | null>(null);
 const goodItemActive = ref<string | null>(null);
+
+// Отмена выбора двери или окна: тот же сброс, что и при размонтировании меню.
+// Видимое следствие одно — гаснет подсветка иконки товара: раскрытого списка
+// секций в шаблоне сейчас нет, а interactionMode и goodActive никто не читает.
+const resetActiveGood = () => {
+  menuItemActive.value = null;
+  goodItemActive.value = null;
+  constructor2dMenu.setInteractionMode("");
+  constructor2dMenu.setGoodActive("");
+};
+
+useClosable({
+  id: "left-menu-2d.goods",
+  priority: CLOSE_PRIORITY.LEFT_MENU,
+  // Только то, что видно на экране: иначе Esc «обработан» без следов
+  isOpen: () => !!goodItemActive.value,
+  close: resetActiveGood,
+});
 
 // Список комнат и текущая активная комната
 const roomsList = computed(() => getRooms.value || []);
