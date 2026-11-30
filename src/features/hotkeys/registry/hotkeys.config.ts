@@ -28,6 +28,8 @@ export const HOTKEY_IDS = {
     SAVE_PROJECT: "project.save",
     /** Alt+S — режим stuking: примагничивание товаров друг к другу. */
     TOGGLE_STUKING: "scene.stuking",
+    /** Ctrl+I — режим «Информация о товаре»: подсветка и подсказка по наведению. */
+    TOGGLE_PRODUCT_INFO: "scene.productInfo",
     /** Esc — закрыть верхнюю открытую панель меню. */
     UI_CLOSE_TOP: "ui.closeTop",
 } as const;
@@ -94,6 +96,13 @@ export const HOTKEYS: THotkeyMeta[] = [
         scope: SCOPES.SCENE_3D,
         title: "Примагничивание товаров",
         description: "При перетаскивании схлопывает зазор до соседа и ставит грани вровень с его гранями.",
+    },
+    {
+        id: HOTKEY_IDS.TOGGLE_PRODUCT_INFO,
+        combo: "alt+i",
+        scope: SCOPES.SCENE_3D,
+        title: "Информация о товаре",
+        description: "Та же команда, что у кнопки в тулбаре: подсветка товара под курсором и его позиция в корзине.",
     },
     {
         id: HOTKEY_IDS.UI_CLOSE_TOP,

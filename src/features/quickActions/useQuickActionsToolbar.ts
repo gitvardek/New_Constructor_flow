@@ -16,6 +16,11 @@ import { useRoomState } from '@/store/appliction/useRoomState';
 import { useSchemeTransition } from '@/store/canvasMerge/schemeTransition';
 import { useConstructor2DHistory } from '@/store/constructor2d/useConstructor2DHistory';
 import { useProductInfoStore } from '@/store/appStore/useProductInfoStore';
+import { isStukingEnabled, toggleStuking } from '@/Application/Room/SnapConfig';
+// Напрямую из модулей, а не из баррели '@/features/hotkeys': она тянет
+// useHotkeyCommands, который импортирует эту же композицию — вышел бы цикл
+import { useHotkeysStore } from '@/features/hotkeys/useHotkeysStore';
+import { HOTKEY_IDS } from '@/features/hotkeys/registry/hotkeys.config';
 
 export type ActionKey =
   | 'fullscreen'
@@ -31,6 +36,7 @@ export type ActionKey =
   | 'newProject'
   | 'technologist'
   | 'productInfo'
+  | 'stuking'
 
 export interface QuickActionItem {
   key: ActionKey;
@@ -57,6 +63,7 @@ export const useQuickActionsToolbar = () => {
   const projectState = useProjectStore();
   const projectAPI = useProjectAPI()
   const productInfoState = useProductInfoStore();
+  const hotkeysStore = useHotkeysStore();
 
   const { toggleFullscreen, isFullscreen } = useFullscreen();
   const { printPage } = usePrint();
@@ -196,7 +203,8 @@ export const useQuickActionsToolbar = () => {
     },
     {
       key: 'productInfo',
-      tooltip: 'Информация о товаре',
+      // Подпись с комбинацией берётся из реестра хоткеев
+      tooltip: hotkeysStore.describe(HOTKEY_IDS.TOGGLE_PRODUCT_INFO),
       iconClass: 'icon-info-circle',
       path: '/3d',
       active: () => productInfoState.enabled,
@@ -213,13 +221,26 @@ export const useQuickActionsToolbar = () => {
 
     {
       key: 'ruller',
-      tooltip: 'Отображение линейки',
+      tooltip: 'Отображение линейки (Alt + r)',
       iconClass: 'icon-ruler',
       path: '/3d',
       active: () => menuStore.getRulerVisibility,
       action: () => toggleRulerVisibility(),
     },
 
+    {
+      key: 'stuking',
+      // Подпись с комбинацией берётся из реестра хоткеев
+      tooltip: hotkeysStore.describe(HOTKEY_IDS.TOGGLE_STUKING),
+      iconClass: 'icon-magnet',
+      path: '/3d',
+      active: () => isStukingEnabled.value,
+      // Состояние живёт в SNAP_CONFIG: его читает коллайдер сцены на каждом
+      // кадре перетаскивания
+      action: () => {
+        toggleStuking();
+      },
+    },
     {
       key: 'report',
       tooltip: 'Сообщить об ошибке',
@@ -274,7 +295,7 @@ export const useQuickActionsToolbar = () => {
     },
     {
       key: 'saveProject',
-      tooltip: 'Сохранить',
+      tooltip: 'Сохранить (Ctrl + s)',
       iconClass: 'icon-save',
       path: 'default',
       action: async () => {
