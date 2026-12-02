@@ -42,7 +42,8 @@ const SHELF_TYPE_OPTIONS = [
 
 const SHELF_MATERIAL_OPTIONS = [
   { value: "ldsp", label: "ЛДСП" },
-  { value: "glass", label: "Стекло" },
+  // Временно
+  // { value: "glass", label: "Стекло" },
 ];
 
 const props = defineProps({
