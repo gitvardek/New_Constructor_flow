@@ -339,7 +339,7 @@ const deleteSelectedOptions = (type: String) => {
     }
 
     hideIntegratedTypes();
-    hideMillingHandles();
+    resetMillingHandles();
 
     // Патина по умолчанию для первой фрезеровки — то же правило, что в Events.deliteMilling:
     // при PATINAOFF == 0 первая патина списка, иначе без патины

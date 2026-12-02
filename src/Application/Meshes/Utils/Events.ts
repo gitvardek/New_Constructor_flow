@@ -809,8 +809,8 @@ export class MeshEvents extends BuildersHelper {
 
         fasade.PATINA = this.getDefaultFasadePatina(fasade.COLOR, firstMilling.PATINAOFF)
 
-        await this.changeMilling({ data: firstMilling.ID, fasadeNdx })
         fasade.MILLING_TYPE = null
+        await this.changeMilling({ data: firstMilling.ID, fasadeNdx })
     }
 
     private getDefaultFasadePatina(colorId: number | string, millingPatinaOff: number | string | null | undefined) {
