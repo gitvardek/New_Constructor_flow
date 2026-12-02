@@ -24,6 +24,7 @@ import { getWardrobeProfileProducts, getWardrobeProfileFastenings, getWardrobePr
 
 // Тот же товар-полка, что уже используется в ShelfBuilder.buildWardrobeShelf
 export const WARDROBE_SHELF_PRODUCT_ID = 5975548;
+export const WARDROBE_GLASS_SHELF_PRODUCT_ID = 3124181;
 
 // N секций -> N+1 профилей (профили — границы секций); в стартовой сетке
 // секция всегда одна, все профили высотой с модуль. profileProductId/fasteningId/colorId 

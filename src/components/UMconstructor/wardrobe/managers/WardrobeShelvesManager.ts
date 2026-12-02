@@ -15,7 +15,7 @@ import {
     getWardrobeShelfDepth,
     getWardrobeShelfDragBounds,
 } from "@/components/UMconstructor/wardrobe/WardrobeSystem.ts";
-import { WARDROBE_SHELF_PRODUCT_ID } from "@/components/UMconstructor/wardrobe/createWardrobeGrid.ts";
+import { WARDROBE_SHELF_PRODUCT_ID, WARDROBE_GLASS_SHELF_PRODUCT_ID } from "@/components/UMconstructor/wardrobe/createWardrobeGrid.ts";
 
 export default class WardrobeShelvesManager {
     scope: UMconstructorClass
@@ -129,7 +129,7 @@ export default class WardrobeShelvesManager {
 
             shelves.push({
                 id: newId,
-                productId: WARDROBE_SHELF_PRODUCT_ID,
+                productId: material === 'ldsp' ? WARDROBE_SHELF_PRODUCT_ID : WARDROBE_GLASS_SHELF_PRODUCT_ID,
                 type: 'shelf',
                 shelfType,
                 material,
