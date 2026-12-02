@@ -233,10 +233,8 @@ export class BuildUniversalModule extends BuildProduct {
         const tempTotal = new THREE.Object3D();
         const exept = new THREE.Object3D();
 
-        // Фасады в замере обязательны: без них габарит — голый корпус, и
-        // модули проваливались друг другу в фасады. Планку и скрытые фасады
-        // getFasadeForBounds отсекает (BuildProduct)
-        [legs?.clone(), body?.clone(), shelf?.clone(), this.getFasadeForBounds(fasade, PROPS)]
+        // Видимые фасады входят в габарит, чтобы модули стыковались по фасадам.
+        [legs?.clone(), body?.clone(), shelf?.clone(), this.getFasadeForBounds(fasade)]
             .filter(Boolean)
             .forEach(part => tempTotal.add(part));
 
