@@ -1,7 +1,9 @@
 
 //@ts-nocheck
 import { CUTTER_PARAMS } from "./CutterConst";
-import { Application, Container, Graphics, Text, TextStyle, GraphicsPath } from "pixi.js";
+import { Application, Container, Graphics, Text, TextStyle, GraphicsPath, Point } from "pixi.js";
+
+type ZavalEdgeCode = 'back_z' | 'right_z' | 'front_z' | 'left_z';
 
 type TDashedLine = {
   startX: number;
@@ -1093,7 +1095,11 @@ class Section extends Helpers {
     this.highlightGraphics.clear();
 
     // Создаем пути для графики
-    const cellPath = this.createPath(topRight, topLeft, bottomRight, bottomLeft);
+    const zavalPath = new GraphicsPath();
+    const zavalCodes = new Set<string>(this.data.serviseData
+      .filter(service => service.value === true && service.LOGIC_GROUP === 'zaval')
+      .map(service => service.CODE));
+    const cellPath = this.createPath(topRight, topLeft, bottomRight, bottomLeft, { path: zavalPath, codes: zavalCodes });
     const highlightPath = this.createPath(topRight, topLeft, bottomRight, bottomLeft);
 
     if (cellPath.error) {
@@ -1111,12 +1117,31 @@ class Section extends Helpers {
     // Отрисовываем размеры
     this.drawDimensions(this.cellGraphics, topRight, topLeft, bottomRight, bottomLeft);
     this.drawDimensions(this.highlightGraphics, topRight, topLeft, bottomRight, bottomLeft);
+
+    if (zavalPath.instructions.length) {
+      const style = { width: 4, color: '#35bf3c', alignment: 0 };
+      this.cellGraphics.path(zavalPath).stroke(style);
+      this.highlightGraphics.path(zavalPath).stroke(style);
+    }
   }
 
-  createPath(topRight, topLeft, bottomRight, bottomLeft): GraphicsPath {
+  createPath(topRight, topLeft, bottomRight, bottomLeft, zaval?: { path: GraphicsPath; codes: Set<string> }): GraphicsPath {
     const elems = [topLeft, topRight, bottomLeft, bottomRight];
     const path = new GraphicsPath();
     const x = 0, y = 0;
+    const edgeStart = new Point();
+    const addZavalEdge = (code: ZavalEdgeCode, endX: number, endY: number) => {
+      if (!zaval?.codes.has(code)) return;
+
+      path.getLastPoint(edgeStart);
+      if (edgeStart.x === endX && edgeStart.y === endY) return;
+
+      zaval.path.moveTo(edgeStart.x, edgeStart.y).lineTo(endX, endY);
+    };
+    const edgeTo = (code: ZavalEdgeCode, endX: number, endY: number) => {
+      addZavalEdge(code, endX, endY);
+      path.lineTo(endX, endY);
+    };
     const validValue = this.getValidValue({
       topLeft, topRight, bottomLeft, bottomRight,
       sectionWidth: this.width,
@@ -1161,17 +1186,17 @@ class Section extends Helpers {
         item: topRight,
         fn: () => {
           if (topRight.type === 'rounded') {
-            path.lineTo(x + W - tr_radius, y);
+            edgeTo('back_z', x + W - tr_radius, y);
             path.quadraticCurveTo(x + W, y, x + W, y + tr_radius);
           } else if (topRight.type === 'corner') {
-            path.lineTo(x + W - tr_cornerX, y);
+            edgeTo('back_z', x + W - tr_cornerX, y);
             path.lineTo(x + W, y + tr_cornerY);
           } else if (topRight.type === 'inward') {
-            path.lineTo(x + W - tr_width, y);
+            edgeTo('back_z', x + W - tr_width, y);
             path.quadraticCurveTo(x + W - tr_width, y + tr_radius, x + W - (tr_width - tr_radius), y + tr_radius);
             path.lineTo(x + W, y + tr_radius);
           } else {
-            path.lineTo(x + W, y);
+            edgeTo('back_z', x + W, y);
           }
         }
       },
@@ -1180,19 +1205,19 @@ class Section extends Helpers {
         item: bottomRight,
         fn: () => {
           if (bottomRight.type === 'rounded') {
-            path.lineTo(x + W, y + H - br_radius);
+            edgeTo('right_z', x + W, y + H - br_radius);
             path.lineTo(x + W, y + H - br_radius);
             path.quadraticCurveTo(x + W, y + H, x + W - br_radius, y + H);
           } else if (bottomRight.type === 'corner') {
-            path.lineTo(x + W, y + H - br_cornerY);
+            edgeTo('right_z', x + W, y + H - br_cornerY);
             path.lineTo(x + W - br_cornerX, y + H);
           } else if (bottomRight.type === 'inward') {
-            path.lineTo(x + W, y + H - br_radius);
+            edgeTo('right_z', x + W, y + H - br_radius);
             path.lineTo(x + W - (br_width - br_radius), y + H - br_radius);
             path.quadraticCurveTo(x + W - br_width, y + H - br_radius, x + W - br_width, y + H);
             path.lineTo(x + W - br_width, y + H);
           } else {
-            path.lineTo(x + W, y + H);
+            edgeTo('right_z', x + W, y + H);
           }
         }
       },
@@ -1201,19 +1226,19 @@ class Section extends Helpers {
         item: bottomLeft,
         fn: () => {
           if (bottomLeft.type === 'rounded') {
-            path.lineTo(x + bl_radius, y + H);
+            edgeTo('front_z', x + bl_radius, y + H);
             path.lineTo(x + bl_radius, y + H);
             path.quadraticCurveTo(x, y + H, x, y + H - bl_radius);
           } else if (bottomLeft.type === 'corner') {
-            path.lineTo(x + bl_cornerX, y + H);
+            edgeTo('front_z', x + bl_cornerX, y + H);
             path.lineTo(x, y + H - bl_cornerY);
           } else if (bottomLeft.type === 'inward') {
-            path.lineTo(x + bl_width, y + H);
+            edgeTo('front_z', x + bl_width, y + H);
             path.lineTo(x + bl_width, y + H);
             path.quadraticCurveTo(x + bl_width, y + H - bl_radius, x + (bl_width - bl_radius), y + H - bl_radius);
             path.lineTo(x, y + H - bl_radius);
           } else {
-            path.lineTo(x, y + H);
+            edgeTo('front_z', x, y + H);
           }
         }
       }
@@ -1222,6 +1247,8 @@ class Section extends Helpers {
     // Выполнить в том же порядке, что и оригинал
     cornerDefs.forEach(d => d.fn());
 
+    const [startX, startY] = path.instructions[0].data;
+    addZavalEdge('left_z', startX, startY);
     path.closePath();
     path.error = error;
 
