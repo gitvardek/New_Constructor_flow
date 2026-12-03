@@ -415,9 +415,11 @@ export class MeshEvents extends BuildersHelper {
 
     public async changeFasade({ data, fasadeNdx }: TDataWithNdx) {
 
-        if (!this._currentMesh) return;
+        const product = this._currentMesh;
+        if (!product) return;
 
-        await this.catchFasadeChange({ data, fasadeNdx })
+        await this.catchFasadeChange({ data, fasadeNdx, mesh: product })
+        this.refreshFasadeBounds([product]);
         this.events.emit('U:ChangeFasade')
     }
 
@@ -501,6 +503,7 @@ export class MeshEvents extends BuildersHelper {
                 );
             })
         );
+        this.refreshFasadeBounds(elementsList);
         elementsList.forEach(el => this.options.syncOptions(el));
         // Только здесь — всё гарантированно завершено
         setTimeout(() => {
@@ -553,7 +556,7 @@ export class MeshEvents extends BuildersHelper {
             // у остальных фасадов витрины нет (FasadeBuilder держит SHOWCASE = null)
             if (source.SHOWCASE && isShowcase && !fasadeProp.ALUM) {
                 fasadeProp.SHOWCASE = source.SHOWCASE;
-                this.changeShowcase({ data: source.SHOWCASE, fasadeNdx: ndx, mesh: product });
+                this.applyShowcase({ data: source.SHOWCASE, fasadeNdx: ndx, mesh: product });
             }
 
             // Фрезеровка источника — только если она есть в списке этого фасада (список
@@ -606,6 +609,7 @@ export class MeshEvents extends BuildersHelper {
         // От цвета фасадов зависит видимость опций (SHOW_ON_FASADE), а вместе с ней и
         // обязательные опции. Пересчитываем до GlobalParamsSelect, чтобы корзина собралась
         // уже по новому набору — так же, как после глобальной смены полотна
+        this.refreshFasadeBounds([product]);
         this.options.syncOptions(product);
 
         setTimeout(() => {
@@ -781,9 +785,11 @@ export class MeshEvents extends BuildersHelper {
     }
 
     async changeMilling({ data, fasadeNdx, action }: TDataWithNdx) {
-        if (!this._currentMesh) return;
+        const product = this._currentMesh;
+        if (!product) return;
 
-        await this.catchChangeMilling({ data, fasadeNdx, action })
+        await this.catchChangeMilling({ data, fasadeNdx, action, mesh: product })
+        this.refreshFasadeBounds([product]);
 
         this.events.emit("U:ChangeMilling")
     }
@@ -851,6 +857,7 @@ export class MeshEvents extends BuildersHelper {
                     }
                 })
             );
+            this.refreshFasadeBounds(elementsList);
         }
     }
 
@@ -918,11 +925,14 @@ export class MeshEvents extends BuildersHelper {
     //------------------
 
     public changeShowcase({ data, fasadeNdx, action, mesh }: TDataWithNdx) {
-
         const meshData = mesh ?? this._currentMesh
         if (!meshData) return;
+        this.applyShowcase({ data, fasadeNdx, action, mesh: meshData });
+        this.refreshFasadeBounds([meshData]);
+    }
 
-        const props = meshData.userData.PROPS
+    private applyShowcase({ data, fasadeNdx, action, mesh }: TDataWithNdx) {
+        const props = mesh.userData.PROPS
         const { FASADE, FASADE_DEFAULT, CONFIG } = props
         const { FASADE_POSITIONS, FASADE_PROPS } = CONFIG
 
@@ -1019,6 +1029,7 @@ export class MeshEvents extends BuildersHelper {
             FASADE_PROPS[key].SHOW = el.visible
 
         })
+        this.refreshFasadeBounds([product]);
 
     }
 
@@ -1051,8 +1062,10 @@ export class MeshEvents extends BuildersHelper {
     }
 
     public async deliteFasade(fasadeNdx: number) {
-        if (!this._currentMesh) return;
-        await this.catchDeliteFasade(fasadeNdx)
+        const product = this._currentMesh;
+        if (!product) return;
+        await this.catchDeliteFasade(fasadeNdx, product)
+        this.refreshFasadeBounds([product]);
         this.events.emit("U:DeliteFasad")
     }
 
@@ -1062,7 +1075,8 @@ export class MeshEvents extends BuildersHelper {
         const { NAME, ID } = data.option ?? {}
         if (!this._currentMesh) return;
 
-        const { FASADE, FASADE_DEFAULT, LEG, CONFIG, PRODUCT } = this._currentMesh.userData.PROPS;
+        const product = this._currentMesh;
+        const { FASADE, FASADE_DEFAULT, LEG, CONFIG, PRODUCT } = product.userData.PROPS;
 
         if (NAME?.includes('Опоры')) {
             const { width, height, depth } = CONFIG.SIZE_BASE ?? this._PRODUCTS[PRODUCT];
@@ -1070,7 +1084,21 @@ export class MeshEvents extends BuildersHelper {
             return
         }
         this.buildProduct.fasade_builder.processOptions({ mesh: FASADE, defaultMesh: FASADE_DEFAULT, data });
+        const { cutIds } = this.buildProduct.fasade_builder;
+        if (cutIds.includes(ID) || data.disabledOptions?.some(option => cutIds.includes(option.id))) {
+            this.refreshFasadeBounds([product]);
+        }
 
+    }
+
+    private refreshFasadeBounds(products: THREE.Object3D[]) {
+        let changed = false;
+        for (const product of products) {
+            if (!this.buildProduct.refreshCatalogFasadeBounds(product)) continue;
+            this.syncBoundsToWorld(product);
+            changed = true;
+        }
+        if (changed) this.root._roomManager?.createTotalObbBounds();
     }
 
     /**
@@ -1346,10 +1374,7 @@ export class MeshEvents extends BuildersHelper {
         // из createPerentGroup): полуразмеры по Y оставались от исходной высоты.
         const rebuiltObb = body.userData.obb?.clone();
         if (rebuiltObb) {
-            // X/Z остаются ИЗМЕРЕННЫМИ. Номинальный габарит — это корпус без
-            // фасадов, и по нему модули проваливались друг другу в фасады.
-            // Планка в замер уже не попала (BuildProduct.getFasadeForBounds),
-            // а измеренные halfSize и obbCenter — пара из одного объёма.
+            // По X/Z полуразмеры и центр берутся из замера вместе с фасадами.
             if (PROPS.FASADE.length === 0 || this.EXTRAS_Y_SIZE.has(PRODUCT)) {
                 rebuiltObb.halfSize.y = data.height * 0.5;
                 this.alignObbCenterAxes(currentMesh, ['y'], body.userData.bodyOffset);

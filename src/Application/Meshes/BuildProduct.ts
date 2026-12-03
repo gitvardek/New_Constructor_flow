@@ -50,7 +50,7 @@ import {
     TResolveParams,
 } from './Utils/MaterialResolver'
 //Временно
-import { isWardrobeSystemProduct, migrateWardrobeGrid, getWardrobeProfilesSpan } from '@/components/UMconstructor/wardrobe/WardrobeSystem.ts';
+import { getUMGridFromConfig, isWardrobeSystemProduct, migrateWardrobeGrid, getWardrobeProfilesSpan } from '@/components/UMconstructor/wardrobe/WardrobeSystem.ts';
 import { WardrobeGridParser } from './Wardrobe/WardrobeGridParser.ts';
 import { WardrobeFillingMeshBuilder } from './Wardrobe/WardrobeFillingMeshBuilder.ts';
 import { createWardrobeGrid } from '@/components/UMconstructor/wardrobe/createWardrobeGrid.ts';
@@ -93,6 +93,11 @@ export class BuildProduct extends BuildersHelper {
     wardrobe_filling_mesh_builder: WardrobeFillingMeshBuilder
     private readonly _UM_LIST: number[] = [3954672, 1942652, 5168676, 6469966, 15342627];
     private readonly copy: boolean = false
+    private readonly catalogBoundsParts = new WeakMap<THREE.Object3D, {
+        total: THREE.Object3D;
+        parts: (THREE.Object3D | null)[];
+        fasade: THREE.Object3D;
+    }>();
 
 
     constructor(root: THREETypes.TApplication) {
@@ -529,6 +534,7 @@ export class BuildProduct extends BuildersHelper {
 
         const { PROPS } = parentGroup.userData;
         const { CONFIG } = PROPS;
+        this.catalogBoundsParts.delete(parentGroup);
         /* Валидация */
         this.sanitizeProductMaterials(PROPS);
         const defaultConfig: THREETypes.TDefaultOptionsConfig = this.getDefaultOptionsConfig();
@@ -721,22 +727,16 @@ export class BuildProduct extends BuildersHelper {
             total.add(wardrobeGroup);
         }
 
-        // Источник для вычисления коллизий
-        const tempTotal = new THREE.Object3D();
-        const exept = new THREE.Object3D();
-
-        [legs?.clone(), body?.clone(), shelf?.clone(), this.getFasadeForBounds(fasade, PROPS), wardrobeGroup?.clone()]
-            .filter(Boolean)
-            .forEach(part => tempTotal.add(part));
-
-        [legs?.clone(), body?.clone(), plinth?.clone(), wardrobeGroup?.clone()]
-            .filter(Boolean)
-            .forEach(part => exept.add(part));
-
-
-        const sourceForBounds = curBodyExceptions ? exept : tempTotal;
-
-        if (sourceForBounds) this.setBounds(total, sourceForBounds, size, CONFIG);
+        const boundsParts = [legs, body, curBodyExceptions ? plinth : shelf, wardrobeGroup];
+        const sourceForBounds = this.createBoundsSource(boundsParts, curBodyExceptions ? null : fasade);
+        this.setBounds(total, sourceForBounds);
+        if (!size) {
+            // Скрытые фасады могут сделать замер уже номинальной ширины.
+            CONFIG.SIZE_OFFSET.width = Math.max(total.userData.trueSizes.WIDTH * 2 - CONFIG.SIZE.width, 0);
+        }
+        if (!curBodyExceptions && fasade && !isWardrobeSystemTemp && !getUMGridFromConfig(CONFIG).grid) {
+            this.catalogBoundsParts.set(parentGroup, { total, parts: boundsParts, fasade });
+        }
 
         // Центр объёма, которым коллайдер выталкивает из стен. Там в ходу пара
         // BODY_DEPTH/BODY_WIDTH ?? trueSizes, поэтому и центр берётся у ТОГО ЖЕ
@@ -979,34 +979,19 @@ export class BuildProduct extends BuildersHelper {
     }
 
     /**
-     * Фасады, которые идут в габарит модуля (aabb/obb/trueSizes). Не идут два
-     * вида:
-     *  — скрытый фасад («Без фасада»): места он не занимает, а
-     *    Box3.setFromObject считает и невидимое;
-     *  — составной фасад-планка: она выступает за модуль в угол и в габарит
-     *    не идёт (см. getSizerFasades).
-     * Остальные фасады В ЗАМЕРЕ НУЖНЫ: без них коллизия идёт по корпусу, и
-     * модули проваливаются друг другу в фасады.
-     *
-     * Ребро фасада лежит в группе рядом и повторяет его геометрию, поэтому
-     * выбрасывается вместе с ним (userData.edgeID). Отбор — до клонирования:
-     * у клонов id другие, по edgeID их уже не найти.
+     * Box3.setFromObject учитывает скрытые меши. Убираем их вместе с кромками
+     * до клонирования, пока edgeID совпадает с id кромки.
      */
-    protected getFasadeForBounds(fasade: THREE.Object3D | null, props: THREETypes.TObject) {
+    protected getFasadeForBounds(fasade: THREE.Object3D | null) {
         if (!fasade) return null;
 
         const dropped = new Set<number>();
 
-        const drop = (child?: THREE.Object3D) => {
-            if (!child) return;
-
+        for (const child of fasade.children.filter(child => !child.visible)) {
             dropped.add(child.id);
 
             if (child.userData?.edgeID != null) dropped.add(child.userData.edgeID);
-        };
-
-        fasade.children.filter(child => !child.visible).forEach(drop);
-        this.getSizerFasades(props.CONFIG).forEach(ndx => drop(props.FASADE?.[ndx]));
+        }
 
         if (!dropped.size) return fasade.clone();
 
@@ -1023,42 +1008,43 @@ export class BuildProduct extends BuildersHelper {
         return group;
     }
 
-    /**
-     * Индексы фасадов-планок: угловых добивок, которые стоят в ряду фасадов,
-     * но выступают за модуль — в габарит для коллизий они не идут. Признак —
-     * ненулевой DIFFWIDTH/DIFFDEPTH у ТИПОРАЗМЕРА фасада: это и есть прибавка,
-     * которую планка даёт модулю, в карточку она уходит как
-     * #FASADESIZEDIFFWIDTH{n}#/#FASADESIZEDIFFDEPTH{n}#.
-     *
-     * По карточке модели планку не опознать: у «ТуГ 2.0» она в формулах не
-     * упоминается вовсе, у «ТуГ Универсальный» — только в столешнице. Общее у
-     * них одно, сам типоразмер.
-     */
-    private getSizerFasades(config: THREETypes.TConfig): number[] {
-        return Object.values(config?.FASADE_PROPS ?? {}).reduce((acc: number[], fasade: any, ndx: number) => {
-            const size = this._FASADESIZE[fasade?.SIZES?.id];
-
-            if (parseFloat(size?.DIFFWIDTH) || parseFloat(size?.DIFFDEPTH)) acc.push(ndx);
-
-            return acc;
-        }, []);
+    private createBoundsSource(parts: (THREE.Object3D | null)[], fasade: THREE.Object3D | null) {
+        const source = new THREE.Object3D();
+        for (const part of parts) {
+            if (part) source.add(part.clone());
+        }
+        const visibleFasade = this.getFasadeForBounds(fasade);
+        if (visibleFasade) source.add(visibleFasade);
+        return source;
     }
 
-    private setBounds(target: THREE.Object3D, source: THREE.Object3D, resize: THREETypes.TSize, props: THREETypes.TConfig) {
+    public refreshCatalogFasadeBounds(product: THREE.Object3D): boolean {
+        const assembly = this.catalogBoundsParts.get(product);
+        const { obb, obbCenter } = product.userData;
+        if (!assembly || assembly.total.parent !== product || !obb || !obbCenter) return false;
 
-        const { SIZE, SIZE_OFFSET } = props
+        const { total, parts, fasade } = assembly;
+        // Ресайз некоторых товаров задаёт номинальную высоту и её центр.
+        const keepHeight = obb.halfSize.y !== total.userData.obb.halfSize.y
+            || obbCenter.y !== total.userData.obbCenter.y;
+        this.setBounds(total, this.createBoundsSource(parts, fasade));
 
+        const measuredObb = total.userData.obb.clone();
+        const measuredCenter = total.userData.obbCenter.clone();
+        if (keepHeight) {
+            measuredObb.halfSize.y = obb.halfSize.y;
+            measuredCenter.y = obbCenter.y;
+        }
+        product.userData.obb = measuredObb;
+        product.userData.obbCenter = measuredCenter;
+        return true;
+    }
+
+    private setBounds(target: THREE.Object3D, source: THREE.Object3D) {
         const aabb = new THREE.Box3().setFromObject(source);
         const obb = new OBB().fromBox3(aabb);
         const size = new THREE.Vector3();
         aabb.getSize(size);
-
-        /** Для коллизии объектов с отступами боковыми фасадами и т.д. */
-        if (!resize) {
-            // Не уходит в минус: скрытый фасад и планка в замер не входят
-            // (getFasadeForBounds), и замер бывает уже номинальной ширины
-            SIZE_OFFSET.width = Math.max(size.x - SIZE.width, 0)
-        }
 
         target.userData.trueSizes = {
             DEPTH: size.z * 0.5,
