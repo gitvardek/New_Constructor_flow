@@ -484,7 +484,24 @@ const checkProfileDisablegroups = (keepValues = true) => {
 
   const curProfileServise = createProfileServices();
 
-  if (!curProfileServise) return;
+  if (!curProfileServise) {
+    const zavalServices = new Map(
+      tempUslugi.value.filter((service) => service.LOGIC_GROUP === "zaval")
+        .map((service) => [String(service.ID), service]),
+    );
+    for (const column of grid.value) {
+      for (const row of column) {
+        for (const service of row.serviseData) {
+          const definition = zavalServices.get(String(service.ID));
+          if (!definition) continue;
+
+          service.CODE ??= definition.CODE;
+          service.LOGIC_GROUP ??= definition.LOGIC_GROUP;
+        }
+      }
+    }
+    return;
+  }
 
   grid.value.forEach((column) =>
     column.forEach((row) => {
@@ -507,6 +524,8 @@ const checkProfileDisablegroups = (keepValues = true) => {
           EURO_WIDTH: el.EURO_WIDTH && curUsluga?.EURO_WIDTH ? curUsluga.EURO_WIDTH : el.EURO_WIDTH,
           CORNER: el.CORNER,
           CORNER_DEPTH: el.CORNER_DEPTH,
+          CODE: el.CODE,
+          LOGIC_GROUP: el.LOGIC_GROUP,
           separated: el.separated,
           visible: el.visible,
           show_props: el.show_props,
@@ -592,6 +611,7 @@ const convertServisData = (value, item) => {
 
   if (separetedOption) {
     updateGlobalService(value, item, tempUslugi.value);
+    if (item.LOGIC_GROUP === "zaval") visualizationRef.value?.renderGrid();
     return;
   }
 
@@ -651,7 +671,7 @@ const updateLocalService = (value, item) => {
   //  Установка значения для текущего сервиса
   targetService.value = value;
 
-  const isKromkaOption = item.NEW_CONSTRUCTOR_GROUP.includes('kromka') ? item : null
+  const isKromkaOption = item.NEW_CONSTRUCTOR_GROUP?.includes?.('kromka') ? item : null
   checkKromkaActive(isKromkaOption);
 
   if (getKromkaActive) {
@@ -1049,6 +1069,8 @@ const createServiseData = () => {
       EURO_WIDTH: el.EURO_WIDTH,
       CORNER: el.CORNER,
       CORNER_DEPTH: el.CORNER_DEPTH,
+      CODE: el.CODE,
+      LOGIC_GROUP: el.LOGIC_GROUP,
       separated: el.separated,
       visible: el.visible,
       show_props: el.show_props,
