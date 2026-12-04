@@ -7,8 +7,11 @@
   },
   "servers": [
     {
-      "url": "https://dev.vardek.online",
-      "description": "Development server - new API endpoints"
+      "url": "https://{baseDomain}",
+      "description": "Configured server - new API endpoints",
+      "variables": {
+        "baseDomain": { "default": "dev.vardek.online" }
+      }
     },
     {
       "url": "https://vardek.ru",
@@ -471,4 +474,4 @@
       "InternalError": { "description": "Server error", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
     }
   }
-} 
+}

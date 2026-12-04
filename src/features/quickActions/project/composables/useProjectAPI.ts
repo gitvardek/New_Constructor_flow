@@ -9,6 +9,7 @@ import { useTechnologistStorage } from "@/store/appStore/technologist/useTechnol
 import { useRoomOptions } from '@/components/left-menu/option/roomOptions/useRoomOptons'
 import { useAppData } from '@/store/appliction/useAppData'
 import { useAutosaveStorage } from '@/features/autosave/composables/useAutosaveStorage'
+import { BASE_DOMAIN } from '@/utils/originalDomain'
 
 import { COOKIE_NAMES, getCookie } from '@/components/authorization/utils/cookieUtils'
 
@@ -405,7 +406,7 @@ export function useProjectAPI() {
         style: appDataStore.appData?.CITY?.style
       }
 
-      const response = await fetch('https://dev.vardek.online/api/modellerjwt/order/getprops', {
+      const response = await fetch(`https://${BASE_DOMAIN}/api/modellerjwt/order/getprops`, {
         method: 'POST',
         headers: {
           "Authorization": `Bearer ${token}`,
@@ -457,7 +458,7 @@ export function useProjectAPI() {
     isLoading.value = true
     const token = getCookie(COOKIE_NAMES.AUTH_TOKEN)
     try {
-      const response = await fetch('https://dev.vardek.online/api/modellerjwt/order/send', {
+      const response = await fetch(`https://${BASE_DOMAIN}/api/modellerjwt/order/send`, {
         method: 'POST',
         headers: {
           "Authorization": `Bearer ${token}`,
@@ -494,7 +495,7 @@ export function useProjectAPI() {
     const token = getCookie(COOKIE_NAMES.AUTH_TOKEN)
 
     try {
-      const response = await fetch('https://dev.vardek.online/api/modellerjwt/order/GetPaySystem', {
+      const response = await fetch(`https://${BASE_DOMAIN}/api/modellerjwt/order/GetPaySystem`, {
         method: 'GET',
         headers: {
           "Authorization": `Bearer ${token}`,

@@ -1,8 +1,9 @@
 import { NewsItem } from '@/types/newsTypes'
 import axios from 'axios'
+import { BASE_DOMAIN } from '@/utils/originalDomain'
 
 // Константы
-const API_URL = 'https://dev.vardek.online'
+const API_URL = `https://${BASE_DOMAIN}`
 const BASE_API_URL = `${API_URL}/api/modeller/news`
 const REQUEST_TIMEOUT = 10000
 

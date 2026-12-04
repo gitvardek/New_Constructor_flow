@@ -8,7 +8,9 @@ const BASE_DOMAIN = (function getOriginalDomain(): string {
         .replace(/^https?:\/\//, '')
         .split(':')[0];
 
-    const originalDomain = import.meta.env.DEV ? 'dev.vardek.online' : originalDomainName
+    // const originalDomain = import.meta.env.DEV ? 'dev.vardek.online' : originalDomainName
+    
+    const originalDomain = 'vardek.ru'
 
     return originalDomain;
 })();

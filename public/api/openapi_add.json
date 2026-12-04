@@ -5,7 +5,12 @@
     "version": "1.0.0"
   },
   "servers": [
-    { "url": "https://dev.vardek.online" }
+    {
+      "url": "https://{baseDomain}",
+      "variables": {
+        "baseDomain": { "default": "dev.vardek.online" }
+      }
+    }
   ],
   "paths": {
     "/api/modeller/projectq/getprojectlist/": {
@@ -290,4 +295,4 @@
       }
     }
   }
-} 
+}

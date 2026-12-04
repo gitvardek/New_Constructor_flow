@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useProjectAPI } from '@/features/quickActions/project/composables/useProjectAPI'
+import { BASE_DOMAIN } from '@/utils/originalDomain'
 import { normalizer } from '../utils/normalizeFields'
 import type { NormalizedFields } from '../types/form.types'
 import { fieldComponentMap } from '../config/fieldComponentMap'
@@ -290,7 +291,7 @@ watch(
 const getPaySystemLogoUrl = (logoPath?: string) => {
   if (!logoPath) return ''
   if (/^https?:\/\//i.test(logoPath)) return logoPath
-  return `https://dev.vardek.online${logoPath.startsWith('/') ? '' : '/'}${logoPath}`
+  return `https://${BASE_DOMAIN}${logoPath.startsWith('/') ? '' : '/'}${logoPath}`
 }
 
 const submitForm = async () => {
