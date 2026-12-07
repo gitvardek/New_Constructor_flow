@@ -81,7 +81,7 @@ export const AuthService = {
   async getSalonOwner(token: string): Promise<ApiResponse> {
     try {
       const { data } = await axios.get<ApiResponse>(
-        `${API_URL}/api/Modellerjwt/user/getsalonowner`,
+        `${API_URL}/api/Modellerjwt/user/getsalonowner/`,
         {
           headers: {
             "Authorization": `Bearer ${token}`,
