@@ -327,7 +327,7 @@ export class Filters extends GlobalsData {
 
         const profileExept = 251698 // - U-угол: дефолтное  значение 
         const getFilteredData = (data, profile = false) => {
-            const filtered = data.filter(el => this._USLUGI[el])
+            const filtered = (data ?? []).filter(el => el != null && this._USLUGI[el])
 
             return filtered.reduce((acc, el, index, array) => {
 

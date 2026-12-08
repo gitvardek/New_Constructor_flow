@@ -18,6 +18,7 @@ import { Resources } from '../Utils/Resources'
 import { Ruler } from '../Utils/Ruler'
 
 import { Filters } from './Utils/Filters'
+import { syncTabletopServices } from '@/ConstructorTabletop/tabletopServices'
 
 import { JsonBuilder } from './JsonProductBuilder'
 import { ModelsBuilder } from './ModelsBuilder/ModelsBuilder.ts'
@@ -306,6 +307,11 @@ export class BuildProduct extends BuildersHelper {
         parent_group.product_id = product_data.ID
 
         if (type.DAE) return parent_group;
+
+        if (Array.isArray(loadedProps?.RASPIL?.data) && this._USLUGI) {
+            const { uslugi } = this.filters.filterUslugi(product_data.USLUGI, product_data);
+            syncTabletopServices(props.CONFIG, props.RASPIL.data, uslugi, this.modelState._PROFILE);
+        }
 
         const product = loaded_size
             ? this.createProductBody(parent_group, loaded_size, false, true)

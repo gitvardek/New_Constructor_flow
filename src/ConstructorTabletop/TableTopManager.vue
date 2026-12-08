@@ -19,6 +19,7 @@ import { useKromkaActions } from "./Kromka/useKromkaActions";
 import { useToast } from "@/features/toaster/useToast";
 import { CUTTER_PARAMS } from "./CutterScripts/CutterConst";
 import { ShapeAdjuster } from "./CutterScripts/CutterMethods";
+import { createSectionService, getProfileServices, isGlobalService } from "./tabletopServices";
 
 import Visualization from "./TableTopVisualization.vue";
 import CutOptions from "./OptionsMenu/CutOptions.vue";
@@ -428,9 +429,6 @@ const getHoleOptionsActive = computed(() => {
 
 /** =================== @Опции_Услуги =================== */
 
-// Глобальная_услуга — услуга с separated === 0: одно значение на всю столешницу (tempUslugi → PROPS.CONFIG.USLUGI).
-const isGlobalService = (service) => parseInt(service?.separated) === 0;
-
 // Сбрасывает_значения_локальных_услуг_в_общем_списке.
 const sanitizeGlobalUslugi = (list) => {
   if (!Array.isArray(list)) return list;
@@ -445,39 +443,16 @@ const sanitizeGlobalUslugi = (list) => {
 };
 
 const createProfileServices = () => {
-  /** Отладка */
-
-  // console.log(modelState._PROFILE, "---Profile");
-
-  /*---------------*/
   const parent = modelState.getCurrentRaspilParent;
-
-  const { PROPS } = parent.userData;
-  const { PROFILE, USLUGI } = PROPS.CONFIG;
-  if (!tempProfile.value.length > 0) return null;
-
+  const { USLUGI } = parent.userData.PROPS.CONFIG;
   const activeProfile = tempProfile.value.find((prof) => prof.value);
+  const profileServices = getProfileServices(USLUGI, activeProfile?.ID, modelState._PROFILE);
 
-  const curProfileData = Object.values(modelState._PROFILE).find(
-    (el) => el.PROFILE == activeProfile.ID,
-  );
-
-  const { SERVICE } = curProfileData;
-
-  // console.log(SERVICE, "----SERVICE---", USLUGI, "--USLUGI");
-
-  const curProfileServise = USLUGI.filter((el) => {
-    // console.log(el.ID);
-    return SERVICE.includes(el.ID);
-  });
-
-  // console.log(curProfileServise, 'curProfileServise')
-
-  if (activeProfile.show_props && activeProfile.show_props?.includes("hem")) {
+  if (profileServices && activeProfile?.show_props?.includes?.("hem")) {
     getCurretKromkaList();
   }
 
-  return curProfileServise;
+  return profileServices;
 };
 
 const checkProfileDisablegroups = (keepValues = true) => {
@@ -506,30 +481,12 @@ const checkProfileDisablegroups = (keepValues = true) => {
   grid.value.forEach((column) =>
     column.forEach((row) => {
       const temp = curProfileServise.map((el) => {
-
-        const curUsluga = row.serviseData.find((usluga) => usluga.ID === el.ID);
-
-        // el — элемент общего списка tempUslugi (filter в createProfileServices отдаёт ссылки)
+        const curUsluga = row.serviseData.find((usluga) => String(usluga.ID) === String(el.ID));
         const value = isGlobalService(el)
           ? Boolean(el.value)
           : Boolean(curUsluga?.value);
 
-        return {
-          ID: el.ID,
-          NAME: el.NAME,
-          NEW_CONSTRUCTOR_GROUP: el.NEW_CONSTRUCTOR_GROUP,
-          NEW_CONSTRUCTOR_CHOISEGROUP: el.NEW_CONSTRUCTOR_CHOISEGROUP,
-          value,
-          RADIUS: el.RADIUS,
-          EURO_WIDTH: el.EURO_WIDTH && curUsluga?.EURO_WIDTH ? curUsluga.EURO_WIDTH : el.EURO_WIDTH,
-          CORNER: el.CORNER,
-          CORNER_DEPTH: el.CORNER_DEPTH,
-          CODE: el.CODE,
-          LOGIC_GROUP: el.LOGIC_GROUP,
-          separated: el.separated,
-          visible: el.visible,
-          show_props: el.show_props,
-        };
+        return createSectionService(el, value, curUsluga);
       });
 
       row.serviseData = temp;
@@ -1047,39 +1004,11 @@ const handleCellSelect = (colIndex, rowIndex, type) => {
 };
 
 const createServiseData = () => {
-  const parent = modelState.getCurrentRaspilParent;
-
-  const { PROPS } = parent.userData;
-  const { PROFILE, USLUGI } = PROPS.CONFIG;
-
-  const serviseList = tempProfile.value.length > 0 ? createProfileServices() : tempUslugi.value;
-
-  const convertParams = serviseList.reduce((acc, el) => {
-    const checkGlobal = isGlobalService(el) ? Boolean(el.value) : false;
-
-    const param = {
-      // ...el,
-      // value: checkGlobal,
-      ID: el.ID,
-      NAME: el.NAME,
-      NEW_CONSTRUCTOR_GROUP: el.NEW_CONSTRUCTOR_GROUP,
-      NEW_CONSTRUCTOR_CHOISEGROUP: el.NEW_CONSTRUCTOR_CHOISEGROUP,
-      value: checkGlobal,
-      RADIUS: el.RADIUS,
-      EURO_WIDTH: el.EURO_WIDTH,
-      CORNER: el.CORNER,
-      CORNER_DEPTH: el.CORNER_DEPTH,
-      CODE: el.CODE,
-      LOGIC_GROUP: el.LOGIC_GROUP,
-      separated: el.separated,
-      visible: el.visible,
-      show_props: el.show_props,
-    };
-    acc.push(param);
-    return acc;
-  }, []);
-
-  return convertParams;
+  const serviseList = createProfileServices() ?? tempUslugi.value;
+  return serviseList.map((service) => createSectionService(
+    service,
+    isGlobalService(service) && Boolean(service.value),
+  ));
 };
 
 const clearServiseData = (row) => {
