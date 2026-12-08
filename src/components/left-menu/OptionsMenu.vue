@@ -10,6 +10,8 @@ import {
   onBeforeMount,
 } from "vue";
 
+import type { IProductFull } from "@/types/types.ts";
+
 import { useAppData } from "@/store/appliction/useAppData";
 import { useMenuStore } from "@/store/appStore/useMenuStore";
 import { useModelStore } from "@/store/appStore/useModelStore";
@@ -61,6 +63,7 @@ const roomOptionsRef = ref<HTMLElement | null>(null);
 const productSerch = ref(null);
 const filteredProductList = ref<any[]>([]);
 const filteredCatalogSections = ref(null);
+const filteredSearchData = ref<IProductFull[]>([]);
 
 const selectCatalog = (value: string) => {
   selectedSectionType.value = value;
@@ -109,11 +112,14 @@ const openPopup = (popupName: keyof typeof popupStore.popups) => {
 };
 
 const filterCatalog = (type) => {
-  filteredCatalogSections.value = Object.values(catalogSections.value)
+  const prepare = Object.values(catalogSections.value)
     .filter((item) => {
       return item.TYPE === type && item.PRODUCTS;
     })
     .sort((a, b) => a.SORT - b.SORT);
+
+  filteredCatalogSections.value = prepare
+  return prepare
 };
 
 let debounceTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -121,7 +127,7 @@ let debounceTimeout: ReturnType<typeof setTimeout> | null = null;
 const onSearchChange = (e: Event) => {
   const query = e.target.value.trim();
 
-  if (!query) {
+  if (!query || filteredSearchData.value.length === 0) {
     filteredProductList.value = [];
     return;
   }
@@ -132,12 +138,33 @@ const onSearchChange = (e: Event) => {
   }
 
   const words = query.toLowerCase().split(/\s+/);
-  const filteredData = Object.values(_PRODUCTS).filter((prod) => {
+  // const filteredData = Object.values(_PRODUCTS).filter((prod) => {
+  //   const name = prod.NAME.toLowerCase();
+  //   return words.every((word) => name.includes(word));
+  // })
+
+  const filteredData = filteredSearchData.value.filter((prod) => {
     const name = prod.NAME.toLowerCase();
     return words.every((word) => name.includes(word));
   })
   filteredProductList.value = filteredData;
 
+};
+
+const createSearchData = (data): IProductFull[] => {
+  const sections = Object.values(data)
+    .filter((section) => section.PRODUCTS && section.TYPE)
+    .sort((a, b) => a.SORT - b.SORT);
+  const productsById = new Map<IProductFull["ID"], IProductFull>();
+
+  for (const productId of sections.flatMap((section) => section.PRODUCTS)) {
+    const product = _PRODUCTS[productId];
+    if (product) {
+      productsById.set(product.ID, product);
+    }
+  }
+
+  return [...productsById.values()];
 };
 
 const clearSearch = () => {
@@ -157,12 +184,14 @@ onBeforeMount(() => {
   }
 
   const prepare = JSON.parse(JSON.stringify(catalog.SECTIONS_TYPE));
-  // delete prepare.room; //Убираем ниши
 
   catalogSectionsType.value = prepare;
   catalogSections.value = catalog.SECTIONS;
 
-  filterCatalog(selectedSectionType.value);
+  const filteredSections = filterCatalog(selectedSectionType.value);
+  filteredCatalogSections.value = filteredSections
+  filteredSearchData.value = createSearchData(catalogSections.value)
+
 });
 
 onMounted(() => {
@@ -655,7 +684,7 @@ onUnmounted(() => {
   padding: 1rem 1.5rem;
 }
 
-.search{
+.search {
   background-color: $light-stroke;
 }
 </style>
