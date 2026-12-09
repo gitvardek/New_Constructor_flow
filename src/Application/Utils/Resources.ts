@@ -18,6 +18,21 @@ export class Resources extends EventEmitter {
 
     constructor() {
         super()
+        if (import.meta.env.DEV) {
+            // Общий менеджер обрабатывает и файлы моделей, и их вложенные текстуры.
+            this.loadingManager.setURLModifier((url) => {
+                if (!url.startsWith(`${_URL}/upload/`) && !url.startsWith('/upload/')) {
+                    return url
+                }
+
+                const asset = new URL(url, _URL)
+                if (!asset.pathname.startsWith('/upload/')) {
+                    return url
+                }
+
+                return `${import.meta.env.BASE_URL}${asset.pathname.slice(1)}${asset.search}`
+            })
+        }
         this.setLoaders()
     }
 
@@ -71,6 +86,11 @@ export class Resources extends EventEmitter {
     }
 
     private replaceUrls(obj: string | readonly string[]) {
+        if (import.meta.env.DEV) {
+            const resolve = (path: string) => new URL(path, _URL).href
+            return typeof obj === 'string' ? resolve(obj) : obj.map(resolve)
+        }
+
         return Array.isArray(obj) ? obj.map(o => _URL + o) : _URL + obj
     }
 

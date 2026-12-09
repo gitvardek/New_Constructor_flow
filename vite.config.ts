@@ -4,10 +4,11 @@ import path from "path";
 import vue from '@vitejs/plugin-vue'
 
 const isProduction = process.env.NODE_ENV === 'production'
+const base = '/dev_modeller/'
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  base: '/dev_modeller/',
+  base,
   root: "./",
   server: {
     port: 5000,
@@ -17,6 +18,11 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
         rewrite: (path) => path.replace(/^\/api/, '/api'),
+      },
+      [`${base}upload/`]: {
+        target: 'https://dev.vardek.online',
+        changeOrigin: true,
+        rewrite: (url) => url.slice(base.length - 1),
       },
     },
   },
