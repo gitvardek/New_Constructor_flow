@@ -105,7 +105,8 @@ export type TUseModelState = ReturnType<typeof useModelState>;
 export type TMenuStore = ReturnType<typeof useMenuStore>;
 
 
-export type TQualityValue = 'low' | 'medium' | 'hight'
+// 'off' отключает карту теней.
+export type TQualityValue = 'off' | 'low' | 'medium' | 'hight'
 export type MenuType = 'tech' | 'roomPar' | 'customiser';
 export type TQuality = {
   lable: string,

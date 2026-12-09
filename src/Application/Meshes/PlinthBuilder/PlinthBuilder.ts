@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { TJSONBuilder, TBuildProduct, TSize, TDeepDispose, TEdgeBuilder, IProductFull, TModelData, TPlinthActions } from '@/types/types'
 import { IProduct } from '@/types/interfases'
+import { createSurfaceMaterial } from '../Utils/materialPresets'
 
 type TPlinthData = {
     width: number,
@@ -207,7 +208,7 @@ export class PlinthBuilder {
     }
 
     private createMaterial(plinthSurfase: number) {
-        const material = new THREE.MeshStandardMaterial()
+        const material = createSurfaceMaterial('panel')
 
         if (plinthSurfase != null) {
             const surface = this.buildProduct._FASADE[plinthSurfase]

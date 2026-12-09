@@ -1,22 +1,74 @@
 
 //@ts-nocheck
 import * as THREE from "three"
-import * as THREEInterfases from "@/types/interfases"
 import * as THREETypes from "@/types/types"
-import { OBB } from 'three/examples/jsm/math/OBB.js';
 import { useEventBus } from '@/store/appliction/useEventBus';
 import { useSceneState } from "@/store/appliction/useSceneState"
 import { useRoomOptions } from "@/components/left-menu/option/roomOptions/useRoomOptons";
+import { ILightDirection } from "@/types/interfases";
+import { TQualityValue } from "@/types/types";
+import { directionToVector } from "./lightDirection";
 
+/** Качества, при которых тени считаются: на 'off' они выключены совсем */
+type TShadowQuality = Exclude<TQualityValue, 'off'>
+
+/**
+ * Свет сцены. Основной мягкий свет даёт окружение (Environment.ts), здесь два источника:
+ *
+ * - направленный «ключевой» свет сверху-сбоку: объём и тени (под навесными шкафами, вокруг
+ *   острова). Именно направленный, а не точечный: тень точечного — кубическая карта, шесть
+ *   проходов по сцене, у направленного — один;
+ * - полусферическая заливка, чтобы стороны, куда ключевой свет не попадает, не проваливались.
+ *
+ * Ползунки «Направленное» и «Основное освещение» и их значения в сохранённых проектах
+ * остаются прежними (5 и 1.5); в интенсивность источников они переводятся коэффициентами
+ */
 export class AppLights {
+
+    /**
+     * Интенсивность = значение ползунка × коэффициент. Подобраны замером: с окружением
+     * средняя яркость кадра та же, что у прежнего точечного света
+     */
+    static readonly KEY_SCALE = 0.5
+    static readonly FILL_SCALE = 0.3
+
+    /**
+     * Когда пользователь отключает окружение, усиливаем направленный и полусферический свет.
+     */
+    static readonly KEY_SCALE_NO_ENV = 0.9
+    static readonly FILL_SCALE_NO_ENV = 2.5
+
+    /**
+     * Размер карты теней по качеству и радиус размытия для VSM, в текселях. Радиус растёт
+     * вместе с картой, поэтому мягкость края от качества не зависит — меняется только точность.
+     * У PCF своей настройки размытия нет: там мягкость задана размером текселя
+     */
+    static readonly SHADOW_QUALITY: Record<TShadowQuality, { mapSize: number, radius: number }> = {
+        low: { mapSize: 1024, radius: 6 },
+        medium: { mapSize: 2048, radius: 6 },
+        hight: { mapSize: 4096, radius: 12},
+    }
+
     parent: THREETypes.TApplication
     eventsStore: ReturnType<typeof useEventBus> = useEventBus()
     sceneState: ReturnType<typeof useSceneState> = useSceneState()
     roomOptions: ReturnType<typeof useRoomOptions> = useRoomOptions()
     scene: THREE.Scene
     params: any
-    private lights: THREE.Light[] = []
-    private ambientLight: THREE.Light
+
+    private keyLight: THREE.DirectionalLight | null = null
+    private fillLight: THREE.HemisphereLight | null = null
+    private quality: TQualityValue
+    /** Границы комнаты: по ним подгоняется камера тени при повороте света */
+    private roomBox: THREE.Box3 = new THREE.Box3()
+
+    private onQuality: (value: TQualityValue) => void
+    private onToggleRefraction = () => this.applyIntensities()
+    private onToggleShadow: (value: boolean) => void
+    private onKeyPower: (value: number | string) => void
+    private onFillPower: (value: number | string) => void
+    private onLightDirection: (value: Partial<ILightDirection>) => void
+    private onToggleSoftShadows: () => void
 
     constructor(parent: THREETypes.TApplication) {
 
@@ -24,219 +76,242 @@ export class AppLights {
         this.scene = parent.scene
 
         this.params = this.sceneState.getStartLightsData
-        this.setQuality('low')
+        this.quality = this.roomOptions.getQuality.find(el => el.active)?.value ?? 'medium'
+
         this.vueEvents()
-
-    }
-
-    addPointLight(params: THREEInterfases.IlightData) {
-        const pointLight = new THREE.PointLight(
-            params.color,
-            // this.sceneState.getLightRange.pointLight,
-            this.roomOptions.getPointLightRange,
-            params.distance,
-            params.decay,
-        )
-
-        pointLight.castShadow = params.castShadow as boolean;
-        pointLight.shadow.mapSize.set(params.mapSize as number, params.mapSize as number)
-        // pointLight.shadow.bias = params.bias as number
-        // pointLight.shadow.normalBias = 0.02
-        // pointLight.shadow.bias = 0.0001
-        pointLight.shadow.camera.near = 0.5;
-        pointLight.shadow.camera.far = 2000;
-
-        pointLight.shadow.normalBias = 0
-        pointLight.shadow.bias = -0.001
-
-        this.lights.push(pointLight)
-        this.scene.add(pointLight)
-        return pointLight
-    }
-
-    addAmbientLight(params: THREEInterfases.IlightData) {
-
-        // this.ambientLight = new THREE.AmbientLight(
-        //     params.color,
-        //     this.roomOptions.getAmbientLightRange,
-        // )
-        this.ambientLight = new THREE.HemisphereLight(
-            new THREE.Color('rgba(228, 228, 228, 1)'), // Цвет неба
-            // new THREE.Color('rgba(89, 89, 89, 1)'), // Цвет земли (можно добавить в params)
-             new THREE.Color('rgba(175, 175, 175, 1))'), 
-            this.roomOptions.getAmbientLightRange // Интенсивность
-        );
-
-        this.scene.add(this.ambientLight)
     }
 
     setLight(position: { [key: string]: number } | any, lightCount: number, wallsGroup: THREE.Object3D) {
 
-
-        const aabb = new THREE.Box3().setFromObject(wallsGroup);
-        const obb = new OBB().fromBox3(aabb);
-        const productSize = new THREE.Vector3();
-
-        // Очистка существующих источников света
-        this.lights.forEach(light => this.scene.remove(light));
-        if (this.ambientLight) {
-            this.scene.remove(this.ambientLight);
-            this.ambientLight = null;
-        }
-        this.lights = [];
+        this.removeLights()
 
         if (lightCount === 0) {
-            return; // Ничего не добавляем, если lightCount = 0
+            return
         }
 
-        const count = lightCount > 0 ? lightCount : 1;
-        const shadowValue = this.roomOptions.getShadowValue;
-        const margin = 250;
-        let step = 0;
+        this.roomBox = new THREE.Box3().setFromObject(wallsGroup)
 
-        // Избегаем деления на ноль при count = 1
-        if (count > 1) {
-            step = (position.depth - 2 * margin) / (count - 1);
-        }
+        this.keyLight = this.createKeyLight()
+        this.fillLight = new THREE.HemisphereLight(
+            new THREE.Color('rgb(228, 228, 228)'), // Цвет неба
+            new THREE.Color('rgb(175, 175, 175)'), // Цвет земли
+            Number(this.roomOptions.getAmbientLightRange) * this.fillScale
+        )
 
-        for (let i = 0; i < count; i++) {
-            const point = this.addPointLight(this.params.pointLight);
-            const { x, y, z } = obb.center
-            const posZ = z - obb.halfSize.z * 0.5
-            const posY = y + obb.halfSize.y * 0.5 - 20
-
-
-            // const x = position.width * 0.5;
-            // Если count = 1, размещаем свет в центре по глубине
-            // const z = count === 1 ? 0 : (-position.depth * 0.5) + margin + (i * step);
-            // const z = position.depth * 0.5;
-            // const y = position.height * 0.8;
-            point.position.set(x, posY, posZ);
-        }
-
-        this.addAmbientLight(this.params.ambientLight);
-        this.toggleShadow(shadowValue);
+        this.scene.add(this.fillLight)
+        this.toggleShadow(this.roomOptions.getShadowValue)
     }
 
-    setLightPosition(position: { [key: string]: number } | any, lightCount: number) {
-        if (lightCount === 0 || this.lights.length === 0) {
-            return;
-        }
+    private createKeyLight(): THREE.DirectionalLight {
+        const light = new THREE.DirectionalLight(
+            this.params.pointLight.color,
+            Number(this.roomOptions.getPointLightRange) * this.keyScale
+        )
 
-        const count = Math.min(lightCount > 0 ? lightCount : 1, this.lights.length);
-        const margin = 250;
-        const step = (position.depth - 2 * margin) / (count - 1);
+        // bias в долях глубины, normalBias — сдвиг вдоль нормали в мм: убирают «рябь» самозатенения
+        light.shadow.bias = -0.0005
+        light.shadow.normalBias = 2
 
-        for (let i = 0; i < count; i++) {
-            const x = 0;
-            const z = (-position.depth * 0.5) + margin + (i * step);
-            const y = position.height * 0.8;
-            this.lights[i].position.set(x, y, z);
+
+        this.scene.add(light, light.target)
+
+        this.placeKeyLight(light)
+        this.applyShadowQuality(light)
+
+        return light
+    }
+
+    /** Ставит источник над комнатой по азимуту и высоте из параметров проекта */
+    private placeKeyLight(light: THREE.DirectionalLight) {
+        const room = this.roomBox
+        const isEmpty = room.isEmpty()
+
+        const center = isEmpty ? new THREE.Vector3() : room.getCenter(new THREE.Vector3())
+        const radius = isEmpty ? 5000 : room.getSize(new THREE.Vector3()).length() * 0.5
+        const direction = directionToVector(this.sceneState.getLightDirection)
+
+        light.position.copy(center).addScaledVector(direction, radius * 2)
+        light.target.position.copy(center)
+
+        if (!isEmpty) {
+            this.fitShadowCamera(light, room)
         }
     }
-    setQuality(params: string) {
-        switch (params) {
-            case 'low':
-                this.lights.forEach(light => {
 
-                    if (light instanceof THREE.PointLight) {
-                        light.shadow.map?.dispose()
-                        light.shadow.map = null;
-                        light.shadow.mapSize.set(512, 512)
-
-                        light.shadow.normalBias = 0
-                        light.shadow.bias = -0.001
-
-                        light.shadow.needsUpdate = true;
-                    }
-                })
-                break;
-            case 'medium':
-                this.lights.forEach(light => {
-
-                    if (light instanceof THREE.PointLight) {
-                        light.shadow.map?.dispose()
-                        light.shadow.map = null;
-                        light.shadow.mapSize.set(512 * 2, 512 * 2)
-
-                        light.shadow.normalBias = 0
-                        light.shadow.bias = -0.0005
-
-                        light.shadow.needsUpdate = true;
-                    }
-                })
-                break;
-            case 'hight':
-                this.lights.forEach(light => {
-                    if (light instanceof THREE.PointLight) {
-                        light.shadow.map?.dispose()
-                        light.shadow.map = null;
-                        light.shadow.mapSize.set(512 * 4, 512 * 4)
-
-
-                        light.shadow.normalBias = 0
-                        light.shadow.bias = -0.0005
-
-                        light.shadow.needsUpdate = true;
-                    }
-                })
-                break;
-            default:
-                throw new Error(`Unsupported light type: ${params}`);
+    /** Свет повернули в панели: пересобираем позицию и камеру тени */
+    setLightDirection() {
+        if (!this.keyLight) {
+            return
         }
 
+        this.placeKeyLight(this.keyLight)
+        this.requestShadowUpdate()
+    }
+
+    /**
+     * Ортокамера тени подгоняется под углы комнаты в пространстве света: вся карта теней
+     * тратится на комнату, и тень не обрезается у дальних стен
+     */
+    private fitShadowCamera(light: THREE.DirectionalLight, room: THREE.Box3) {
+        const MARGIN = 50
+        const camera = light.shadow.camera
+        const bounds = new THREE.Box3()
+        const corner = new THREE.Vector3()
+
+        camera.position.copy(light.position)
+        camera.lookAt(light.target.position)
+        camera.updateMatrixWorld()
+
+        for (const x of [room.min.x, room.max.x]) {
+            for (const y of [room.min.y, room.max.y]) {
+                for (const z of [room.min.z, room.max.z]) {
+                    bounds.expandByPoint(corner.set(x, y, z).applyMatrix4(camera.matrixWorldInverse))
+                }
+            }
+        }
+
+        camera.left = bounds.min.x - MARGIN
+        camera.right = bounds.max.x + MARGIN
+        camera.bottom = bounds.min.y - MARGIN
+        camera.top = bounds.max.y + MARGIN
+        // Камера смотрит вдоль -Z, поэтому ближняя граница — это наибольший z
+        camera.near = Math.max(1, -bounds.max.z - MARGIN)
+        camera.far = -bounds.min.z + MARGIN
+        camera.updateProjectionMatrix()
+    }
+
+    private applyShadowQuality(light: THREE.DirectionalLight) {
+        const { mapSize, radius } = AppLights.SHADOW_QUALITY[this.quality as TShadowQuality] ?? AppLights.SHADOW_QUALITY.medium
+
+        light.shadow.mapSize.set(mapSize, mapSize)
+        // PCF эти настройки не использует
+        light.shadow.radius = radius
+        light.shadow.blurSamples = 16
+
+        // Карты под старый размер пересоздаются при следующем рендере теней
+        light.shadow.dispose()
+        light.shadow.map = null
+        light.shadow.mapPass = null
+
+        this.requestShadowUpdate()
+    }
+
+    /** Карта теней обновляется при следующем кадре */
+    private requestShadowUpdate() {
+        const renderer = this.parent._renderer
+
+        if (renderer) {
+            renderer.shadowMap.needsUpdate = true
+        }
+        this.parent._renderClass?.requestRender()
+    }
+
+    private removeLights() {
+        if (this.keyLight) {
+            this.scene.remove(this.keyLight, this.keyLight.target)
+            this.keyLight.dispose()
+            this.keyLight = null
+        }
+
+        if (this.fillLight) {
+            this.scene.remove(this.fillLight)
+            this.fillLight.dispose()
+            this.fillLight = null
+        }
+    }
+
+    setQuality(value: TQualityValue) {
+        if (value !== 'off' && !AppLights.SHADOW_QUALITY[value]) {
+            throw new Error(`Unsupported light type: ${value}`);
+        }
+
+        this.quality = value
+
+        if (this.keyLight) {
+            this.applyShadowQuality(this.keyLight)
+        }
+
+        this.toggleShadow(this.roomOptions.getShadowValue)
     }
 
     toggleShadow(value: boolean) {
-        switch (value) {
-            case true:
-                this.lights.forEach(light => {
-                    if (light instanceof THREE.PointLight) {
-                        light.castShadow = true
-                    }
-                })
-                break;
+        if (!this.keyLight) {
+            return
+        }
 
-            case false:
-                this.lights.forEach(light => {
+        this.keyLight.castShadow = value && this.quality !== 'off'
+        this.requestShadowUpdate()
+    }
 
-                    if (light instanceof THREE.PointLight) {
-                        light.castShadow = false
-                    }
-                })
-                break;
+    private get keyScale(): number {
+        return this.roomOptions.getRefractionValue ? AppLights.KEY_SCALE : AppLights.KEY_SCALE_NO_ENV
+    }
+
+    private get fillScale(): number {
+        return this.roomOptions.getRefractionValue ? AppLights.FILL_SCALE : AppLights.FILL_SCALE_NO_ENV
+    }
+
+    /** Пересчитывает яркость обоих источников из ползунков панели */
+    private applyIntensities() {
+        this.changePointLightPower(this.roomOptions.getPointLightRange)
+        this.changeAmbientLightPower(this.roomOptions.getAmbientLightRange)
+    }
+
+    changePointLightPower(value: number | string) {
+        if (this.keyLight) {
+            this.keyLight.intensity = Number(value) * this.keyScale
         }
     }
 
-    changePointLightPower(value: number) {
-        this.lights.forEach(light => {
-            light.intensity = value
-        })
-    }
-
-    changeAmbientLightPower(value: number) {
-
-        this.ambientLight.intensity = value
-
+    changeAmbientLightPower(value: number | string) {
+        if (this.fillLight) {
+            this.fillLight.intensity = Number(value) * this.fillScale
+        }
     }
 
     vueEvents() {
-
-        this.eventsStore.on('A:Quality', (value: string) => {
+        this.onQuality = (value) => {
             this.setQuality(value)
-        })
-
-        this.eventsStore.on('A:ToggleShadow', (value: boolean) => {
+        }
+        this.onToggleShadow = (value) => {
             this.toggleShadow(value)
-        })
-
-        this.eventsStore.on('A:ChangePointLightPower', (value: number) => {
+        }
+        this.onKeyPower = (value) => {
             this.changePointLightPower(value)
-        })
-
-        this.eventsStore.on('A:ChangeAmbientLightPower', (value: number) => {
+        }
+        this.onFillPower = (value) => {
             this.changeAmbientLightPower(value)
-        })
+        }
+        // Сами углы уже лежат в параметрах проекта, отсюда берём только сигнал
+        this.onLightDirection = () => {
+            this.setLightDirection()
+        }
+
+        // У VSM и PCF разный формат карты теней, поэтому её надо пересоздать
+        this.onToggleSoftShadows = () => {
+            if (this.keyLight) {
+                this.applyShadowQuality(this.keyLight)
+            }
+        }
+
+        this.eventsStore.on('A:Quality', this.onQuality)
+        this.eventsStore.on('A:ToggleRefraction', this.onToggleRefraction)
+        this.eventsStore.on('A:ToggleShadow', this.onToggleShadow)
+        this.eventsStore.on('A:ChangePointLightPower', this.onKeyPower)
+        this.eventsStore.on('A:ChangeAmbientLightPower', this.onFillPower)
+        this.eventsStore.on('A:ChangeLightDirection', this.onLightDirection)
+        this.eventsStore.on('A:ToggleSoftShadows', this.onToggleSoftShadows)
     }
 
+    dispose() {
+        this.eventsStore.off('A:Quality', this.onQuality)
+        this.eventsStore.off('A:ToggleRefraction', this.onToggleRefraction)
+        this.eventsStore.off('A:ToggleShadow', this.onToggleShadow)
+        this.eventsStore.off('A:ChangePointLightPower', this.onKeyPower)
+        this.eventsStore.off('A:ChangeAmbientLightPower', this.onFillPower)
+        this.eventsStore.off('A:ChangeLightDirection', this.onLightDirection)
+        this.eventsStore.off('A:ToggleSoftShadows', this.onToggleSoftShadows)
+
+        this.removeLights()
+    }
 }

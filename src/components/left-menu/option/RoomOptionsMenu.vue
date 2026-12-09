@@ -21,7 +21,7 @@ import type {
   TOptionItem,
   TMilling,
 } from "@/types/types";
-import type { IWallSizes } from "@/types/interfases";
+import type { ILightDirection, IWallSizes } from "@/types/interfases";
 
 import { useRoomState } from "@/store/appliction/useRoomState";
 import { useSceneState } from "@/store/appliction/useSceneState";
@@ -71,6 +71,8 @@ const {
   getQuality,
   getShadowValue,
   getRefractionValue,
+  getAmbientOcclusionValue,
+  getSoftShadowValue,
   getPointLightRange,
   getAmbientLightRange,
 
@@ -80,8 +82,10 @@ const {
   setQuality,
 
   setLightRange,
-  setRefractionValue,
   setShadowValue,
+  setRefractionValue,
+  setAmbientOcclusionValue,
+  setSoftShadowValue,
 
   resetGlobalOptions,
   updateOptionGlobal,
@@ -95,7 +99,26 @@ const pointLight = ref<number | string>(1);
 const ambientLight = ref<number | string>(1);
 
 const shadows = ref<boolean>(false);
-const refraction = ref<boolean>(false);
+const refraction = ref<boolean>(getRefractionValue);
+const ambientOcclusion = ref<boolean>(false);
+const softShadows = ref<boolean>(false);
+
+// Направление света живёт в параметрах проекта, как и тоновое отображение
+const lightAzimuth = computed({
+  get: () => sceneState.getLightDirection.azimuth,
+  set: (azimuth: number) => changeLightDirection({ azimuth }),
+});
+const lightElevation = computed({
+  get: () => sceneState.getLightDirection.elevation,
+  set: (elevation: number) => changeLightDirection({ elevation }),
+});
+const environmentRotation = computed({
+  get: () => sceneState.getEnvironmentRotation,
+  set: (rotation: number) => {
+    sceneState.setEnvironmentRotation(rotation);
+    eventBus.emit("A:ChangeEnvironmentRotation");
+  },
+});
 
 const currentOption = ref<keyof TTextureActionMap | null>(null);
 const currentOptionLable = ref<string | null>(null);
@@ -140,10 +163,6 @@ onBeforeMount(() => {
 });
 
 onUnmounted(() => {
-  setLightRange("pointLight", pointLight.value);
-  setLightRange("ambientLight", ambientLight.value);
-  setRefractionValue(refraction.value);
-  setShadowValue(shadows.value);
   extrasSelect.value = false;
 });
 
@@ -176,8 +195,11 @@ const prepareOptions = () => {
 
   shadows.value = getShadowValue;
   refraction.value = getRefractionValue;
+  ambientOcclusion.value = getAmbientOcclusionValue;
+  softShadows.value = getSoftShadowValue;
   pointLight.value = getPointLightRange;
   ambientLight.value = getAmbientLightRange;
+
 };
 
 const prepareExtras = (arr: TOptionItem[]) => {
@@ -250,19 +272,33 @@ const changeQuality = (data: TQuality) => {
 };
 
 const changePointLightPower = (value: number | string) => {
+  setLightRange("pointLight", value);
   eventBus.emit("A:ChangePointLightPower", value);
 };
 
 const changeAmbientLightPower = (value: number | string) => {
+  setLightRange("ambientLight", value);
   eventBus.emit("A:ChangeAmbientLightPower", value);
 };
 
 const toggleShadow = (value: boolean) => {
+  setShadowValue(value);
   eventBus.emit("A:ToggleShadow", value);
 };
 
-const toggleRefraction = (value: boolean) => {
-  eventBus.emit("A:ToggleRefraction", value);
+const toggleAmbientOcclusion = (value: boolean) => {
+  setAmbientOcclusionValue(value);
+  eventBus.emit("A:ToggleAmbientOcclusion", value);
+};
+
+const toggleSoftShadows = (value: boolean) => {
+  setSoftShadowValue(value);
+  eventBus.emit("A:ToggleSoftShadows", value);
+};
+
+const changeLightDirection = (direction: Partial<ILightDirection>) => {
+  sceneState.setLightDirection(direction);
+  eventBus.emit("A:ChangeLightDirection");
 };
 
 const getOption = (value: keyof TTextureActionMap, title: string) => {
@@ -571,8 +607,13 @@ const getCurrentRoomId = computed(() => roomState.getRoomId);
 
 watch(pointLight, () => changePointLightPower(pointLight.value));
 watch(ambientLight, () => changeAmbientLightPower(ambientLight.value));
-watch(refraction, () => toggleRefraction(refraction.value));
+watch(ambientOcclusion, () => toggleAmbientOcclusion(ambientOcclusion.value));
+watch(softShadows, () => toggleSoftShadows(softShadows.value));
 watch(shadows, () => toggleShadow(shadows.value));
+watch(refraction, (value) => {
+  setRefractionValue(value);
+  eventBus.emit("A:ToggleRefraction", value);
+});
 </script>
 
 <template>
@@ -591,6 +632,9 @@ watch(shadows, () => toggleShadow(shadows.value));
 
         <RoomVisualSettings :currentQuality="currentQuality" :quality="quality" v-model:shadows="shadows"
           v-model:refraction="refraction" v-model:ambientLight="ambientLight" v-model:pointLight="pointLight"
+          v-model:lightAzimuth="lightAzimuth" v-model:lightElevation="lightElevation"
+          v-model:ambientOcclusion="ambientOcclusion" v-model:softShadows="softShadows"
+          v-model:environmentRotation="environmentRotation"
           @change-quality="changeQuality" />
       </div>
     </div>

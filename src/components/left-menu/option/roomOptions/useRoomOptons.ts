@@ -36,6 +36,13 @@ export const useRoomOptions = defineStore('RoomOptions', () => {
 
     const shadowValue = ref<boolean>(false);
     const refractionValue = ref<boolean>(false);
+    // Затенение в стыках (AO) работает только на высоком качестве теней
+    const ambientOcclusionValue = ref<boolean>(true)
+    /**
+     * Тип карты теней: включено — VSM (мягкий край, но возможно протекание света),
+     * выключено — PCF. По умолчанию PCF: он без артефактов
+     */
+    const softShadowValue = ref<boolean>(false)
     const startHeightClamp = ref<number | string>(startParams.value?.height_clamp);
     const emptyTableTopId = ref<string | number>('69919');
 
@@ -45,6 +52,11 @@ export const useRoomOptions = defineStore('RoomOptions', () => {
     })
 
     const quality = ref<TQuality[]>([{
+        lable: "Отключены",
+        value: "off",
+        active: false,
+    },
+    {
         lable: "Низкое",
         value: "low",
         active: true,
@@ -300,6 +312,22 @@ export const useRoomOptions = defineStore('RoomOptions', () => {
         return shadowValue.value
     })
 
+    const setAmbientOcclusionValue = (value: boolean) => {
+        ambientOcclusionValue.value = value
+    }
+
+    const getAmbientOcclusionValue = computed(() => {
+        return ambientOcclusionValue.value
+    })
+
+    const setSoftShadowValue = (value: boolean) => {
+        softShadowValue.value = value
+    }
+
+    const getSoftShadowValue = computed(() => {
+        return softShadowValue.value
+    })
+
     const setLightRange = (type: keyof TLightRange, value: number | string) => {
         lightRange.value[type] = value
     }
@@ -332,18 +360,6 @@ export const useRoomOptions = defineStore('RoomOptions', () => {
     })
 
     //--------------------------------------------------
-    /** @Работа_с_отраженниями */
-    //--------------------------------------------------
-
-    const setRefractionValue = (value: boolean) => {
-        refractionValue.value = value
-    }
-
-    const getRefractionValue = computed(() => {
-        return refractionValue.value
-    })
-
-    //--------------------------------------------------
     /** @Качество_теней */
     //--------------------------------------------------
 
@@ -352,6 +368,12 @@ export const useRoomOptions = defineStore('RoomOptions', () => {
             el.active = el.value === type;
         })
     }
+
+    const setRefractionValue = (value: boolean) => {
+        refractionValue.value = value
+    }
+
+    const getRefractionValue = computed(() => refractionValue.value)
 
     const getQuality = computed(() => {
         return quality.value
@@ -587,6 +609,8 @@ export const useRoomOptions = defineStore('RoomOptions', () => {
 
         setShadowValue,
         setRefractionValue,
+        setAmbientOcclusionValue,
+        setSoftShadowValue,
         setLightRange,
         setHeightClamp,
         setQuality,
@@ -596,6 +620,8 @@ export const useRoomOptions = defineStore('RoomOptions', () => {
 
         getShadowValue,
         getRefractionValue,
+        getAmbientOcclusionValue,
+        getSoftShadowValue,
         getAmbientLightRange,
         getPointLightRange,
         getHeightClamp,

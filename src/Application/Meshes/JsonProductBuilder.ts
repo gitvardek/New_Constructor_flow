@@ -5,6 +5,7 @@ import * as THREETypes from "@/types/types"
 
 import { BuildProduct } from './BuildProduct'
 import { createGlassMaterial } from './Utils/glassMaterial'
+import { SURFACE_PRESETS, createSurfaceMaterial, toStandardMaterial } from './Utils/materialPresets'
 
 interface CreateMeshParams {
     data: THREETypes.TObject
@@ -183,7 +184,8 @@ export class JsonBuilder {
 
 
             mesh.receiveShadow = true
-            mesh.castShadow = true
+            // Карта теней не учитывает прозрачность: стеклянная полка дала бы сплошную тень
+            mesh.castShadow = !material?.transparent
             mesh.userData.geomType = data.geometry.type
 
             obj[data.id] = mesh
@@ -382,17 +384,23 @@ export class JsonBuilder {
                 case 'MeshBasicMaterial':
                     material = new THREE.MeshBasicMaterial(data.opt)
                     break
+                // Параметры панели — только там, где модель не задала свои
                 case 'MeshStandardMaterial':
-                    material = new THREE.MeshStandardMaterial(data.opt)
-                    break
-                case 'MeshPhongMaterial':
-                    material = new THREE.MeshPhongMaterial(data.opt)
+                    material = createSurfaceMaterial('panel', data.opt)
                     break
                 case 'MeshPhysicalMaterial':
-                    material = new THREE.MeshPhysicalMaterial(data.opt)
+                    material = new THREE.MeshPhysicalMaterial({ ...SURFACE_PRESETS.panel.params, ...data.opt })
+                    break
+                // Phong и Lambert не видят окружение сцены: переводим в MeshStandard, а без
+                // заданного блеска берём шероховатость панели вместо глянца Phong по умолчанию
+                case 'MeshPhongMaterial':
+                    material = toStandardMaterial(new THREE.MeshPhongMaterial(data.opt))
+                    if (data.opt?.shininess === undefined) {
+                        (material as THREE.MeshStandardMaterial).roughness = SURFACE_PRESETS.panel.params.roughness
+                    }
                     break
                 case 'MeshLambertMaterial':
-                    material = new THREE.MeshLambertMaterial()
+                    material = createSurfaceMaterial('panel')
                     break
                 default:
                     console.warn(`JsonBuilder: unknown material type "${data.type}"`)

@@ -5,12 +5,13 @@ import { useSchemeTransition } from '../canvasMerge/schemeTransition';
 import { computed, ref } from 'vue';
 import * as THREEInterfases from "../../types/interfases"
 import { TLightRange, TQuality, TOptionsMap, TOptionItem } from '@/types/types';
-import { IWallSizes, ICameraData, ILightsObjects, IProjectParams } from '@/types/interfases';
+import { IWallSizes, ICameraData, ILightDirection, ILightsObjects, IProjectParams } from '@/types/interfases';
 
 import { START_PROJECT_PARAMS } from '@/Application/F-startData';
 import { useRoomState } from './useRoomState';
 import { useWallHeightStore } from '@/store/constructor2d/store/useWallHeightStore';
 import { DEFAULT_TONE_MAPPING, normalizeToneMapping } from '@/Application/Core/toneMapping';
+import { normalizeAzimuth, normalizeLightDirection } from '@/Application/Lights/lightDirection';
 
 export const useSceneState = defineStore('SceneState', () => {
 
@@ -30,6 +31,10 @@ export const useSceneState = defineStore('SceneState', () => {
     const startHeightClamp = ref<number>(startParamsClone.height_clamp);
 
     const startToneMapping = ref<number>(normalizeToneMapping(startParamsClone.tone_mapping));
+
+    const lightDirection = ref<ILightDirection>(normalizeLightDirection(startParamsClone.lights?.keyLight))
+
+    const environmentRotation = ref<number>(normalizeAzimuth(startParamsClone.lights?.environmentRotation))
 
     // Отдельный клон чтобы мутации currentProjectParams не попадали в startRoomData/Camera/Lights
     const currentProjectParams = ref<IProjectParams>(JSON.parse(JSON.stringify(startParamsClone)))
@@ -77,6 +82,27 @@ export const useSceneState = defineStore('SceneState', () => {
         updateProjectParams({ tone_mapping: toneMapping })
     }
 
+    // Направление света лежит внутри lights, поэтому в проект уходит весь объект целиком
+    const setLightDirection = (value: Partial<ILightDirection>) => {
+        const direction = normalizeLightDirection({ ...lightDirection.value, ...value })
+
+        lightDirection.value = direction
+        startLightsDat.value = { ...startLightsDat.value, keyLight: direction }
+        updateProjectParams({ lights: startLightsDat.value })
+    }
+
+    const getLightDirection = computed(() => lightDirection.value)
+
+    const setEnvironmentRotation = (value: number) => {
+        const rotation = normalizeAzimuth(value)
+
+        environmentRotation.value = rotation
+        startLightsDat.value = { ...startLightsDat.value, environmentRotation: rotation }
+        updateProjectParams({ lights: startLightsDat.value })
+    }
+
+    const getEnvironmentRotation = computed(() => environmentRotation.value)
+
     const setShadowValue = (value: boolean) => {
         shadowValue.value = value
     }
@@ -84,6 +110,8 @@ export const useSceneState = defineStore('SceneState', () => {
     const setRefractionValue = (value: boolean) => {
         refractionValue.value = value
     }
+
+    const getRefractionValue = computed(() => refractionValue.value)
 
     const updateStartRoomData = (type: keyof IWallSizes & ("floor" | "wall"), value: string | number) => {
         startRoomData.value[type] = value
@@ -121,6 +149,8 @@ export const useSceneState = defineStore('SceneState', () => {
         startHeightClamp.value = clone.height_clamp
 
         startToneMapping.value = normalizeToneMapping(clone.tone_mapping)
+        lightDirection.value = normalizeLightDirection(clone.lights?.keyLight)
+        environmentRotation.value = normalizeAzimuth(clone.lights?.environmentRotation)
 
         currentProjectParams.value = clone
 
@@ -143,6 +173,8 @@ export const useSceneState = defineStore('SceneState', () => {
         if (data.height_clamp != null) startHeightClamp.value = data.height_clamp
 
         startToneMapping.value = normalizeToneMapping(data.tone_mapping)
+        lightDirection.value = normalizeLightDirection(data.lights?.keyLight)
+        environmentRotation.value = normalizeAzimuth(data.lights?.environmentRotation)
 
     }
 
@@ -178,26 +210,26 @@ export const useSceneState = defineStore('SceneState', () => {
         return shadowValue.value
     })
 
-    const getRefractionValue = computed(() => {
-        return refractionValue.value
-    })
-
     return {
         getStartProjectParams,
         getStartRoomData,
         getStartCameraData,
         getStartLightsData,
         getStartHeightClamp,
+        getLightDirection,
+        getEnvironmentRotation,
         getCurrentProjectParams,
-        getRefractionValue,
         getShadowValue,
+        getRefractionValue,
         getToneMapping,
 
+        setLightDirection,
+        setEnvironmentRotation,
         updateProjectParams,
         updateStartRoomData,
         updateDefaultData,
-        setRefractionValue,
         setShadowValue,
+        setRefractionValue,
         createNewProject,
         loadProjectFromData,
         setToneMapping

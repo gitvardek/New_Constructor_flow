@@ -10,6 +10,7 @@ import { OBB } from 'three/examples/jsm/math/OBB.js';
 import { useToast } from "@/features/toaster/useToast";
 import { SUBTRACTION, Brush, Evaluator } from 'three-bvh-csg';
 import { useConversationActions } from "@/components/right-menu/actions/useConversationActions";
+import { createSurfaceMaterial } from "./Utils/materialPresets";
 
 
 type TFasadePartPosition = {
@@ -776,7 +777,7 @@ export class FasadeBuilder {
         // приводит их к 0..1, и repeat = 1/размер сжал бы текстуру в точку. По той же причине
         // его не передаёт changeColor для mergedGeometry
         const createFasadeMaterial = (normalizedUV: boolean = false, jsonColor: number | null = null) => {
-            const material = new THREE.MeshStandardMaterial();
+            const material = createSurfaceMaterial('panel');
 
             // Ветки взаимоисключающие: textureCheck ложен ровно тогда, когда цвет 7397
             if (curBodyExceptions && currentFasadeColor == 7397) {

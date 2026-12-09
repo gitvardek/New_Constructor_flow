@@ -191,9 +191,21 @@ export interface IlightData {
     decay?: number
 }
 
+/**
+ * Откуда светит направленный источник: азимут — поворот вокруг комнаты в градусах,
+ * высота — угол над горизонтом. Вместе задают сторону и длину теней
+ */
+export interface ILightDirection {
+    azimuth: number;
+    elevation: number;
+}
+
 export interface ILightsObjects {
     ambientLight: IlightData;
     pointLight: IlightData;
+    keyLight?: ILightDirection;
+    /** Поворот панорамы окружения вокруг комнаты, в градусах */
+    environmentRotation?: number;
 }
 
 export interface Source {

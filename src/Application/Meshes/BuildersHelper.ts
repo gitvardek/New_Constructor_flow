@@ -18,6 +18,7 @@ import {
     TMaterialId,
     TResolveParams,
 } from './Utils/MaterialResolver'
+import { createSurfaceMaterial } from './Utils/materialPresets'
 export class BuildersHelper extends GlobalsData {
 
     resources: THREETypes.TResources
@@ -392,10 +393,7 @@ export class BuildersHelper extends GlobalsData {
         // console.log(comand)
 
 
-        const material = new THREE.MeshStandardMaterial({
-            metalness: 0.5,
-            roughness: 0.5,
-        });
+        const material = createSurfaceMaterial('panel');
         const { x, y } = size;
 
         const TILE_SIZE = 1
@@ -436,9 +434,9 @@ export class BuildersHelper extends GlobalsData {
     }) {
 
 
-        const material = new THREE.MeshStandardMaterial({
+        // Текстура палитры — глянцевая эмаль под лаком, остальное — ламинированная панель
+        const material = createSurfaceMaterial(type === "Palette" ? 'paintGloss' : 'panel', {
             color: new THREE.Color('#ffffff'),
-            // opacity: 1
         });
         object.traverse((child) => {
             if (!(child instanceof THREE.Mesh)) return;
@@ -455,19 +453,18 @@ export class BuildersHelper extends GlobalsData {
             this.resources.startLoading(url, "texture", (file) => {
                 if (!(file instanceof THREE.Texture)) return;
                 child.material = material
-                this.applyTexture(child, file, textureSize, type);
+                this.applyTexture(child, file, textureSize);
             });
         });
     }
 
     //----------------------------------------------------------
-    /** @Настройка текстуры и параметров материала */
+    /** @Настройка текстуры материала */
     //----------------------------------------------------------
     public applyTexture(
         child: THREE.Mesh,
         texture: THREE.Texture,
         textureSize?: THREE.Vector3,
-        type?: string
     ) {
         texture.colorSpace = THREE.SRGBColorSpace;
         child.material.map = texture;
@@ -477,16 +474,6 @@ export class BuildersHelper extends GlobalsData {
             texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
             texture.repeat.set(1 / textureSize.x, 1 / textureSize.y);
             texture.offset.set(0.5, 0.5);
-        }
-
-        // Настройки для палитры
-        if (type === "Palette" && child.material instanceof THREE.MeshStandardMaterial) {
-            Object.assign(child.material, {
-                metalness: 0.7,
-                roughness: 0.05,
-                clearcoat: 1,
-                clearcoatRoughness: 0
-            });
         }
 
         child.material.needsUpdate = true;

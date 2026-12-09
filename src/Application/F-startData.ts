@@ -1,5 +1,7 @@
 // import * as THREEInterfases from "../types/interfases"
 import { DEFAULT_TONE_MAPPING } from "./Core/toneMapping"
+import { DEFAULT_LIGHT_DIRECTION } from "./Lights/lightDirection"
+
 const START_PROJECT_PARAMS = {
     projectId: null,
     type: 'New',
@@ -113,7 +115,13 @@ const START_PROJECT_PARAMS = {
             intensity: 2,
             distance: 5000,
             decay: 0
-        }
+        },
+
+        // Откуда светит направленный источник; сохраняется вместе с проектом
+        keyLight: DEFAULT_LIGHT_DIRECTION,
+
+        // Поворот панорамы окружения вокруг комнаты, в градусах
+        environmentRotation: 0
     },
 
     height_clamp: 3000,

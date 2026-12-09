@@ -16,15 +16,12 @@ import {
     Vector3,
     Box3,
     MeshBasicMaterial,
-    MeshStandardMaterial,
-    MeshPhongMaterial,
-    MeshPhysicalMaterial,
-    MeshLambertMaterial,
     BoxGeometry,
     CylinderGeometry,
     Mesh,
     Object3D
 } from "three";
+import { createSurfaceMaterial } from "../Utils/materialPresets";
 
 
 
@@ -34,12 +31,15 @@ export class ShelfBuilder {
     private edgeBuilder: TEdgeBuilder
     // Последняя сообщённая недостача глубины доски, мм — см. fitWardrobeShelfBoard.
     private warnedBoardDeficit = 0
+
+    // Запасной материал полки по типу материала корпуса. Phong и Lambert не видят окружение
+    // сцены, поэтому все освещаемые типы строятся как ламинированная панель
     materialMap: Record<string, Material> = {
         MeshBasicMaterial: new MeshBasicMaterial(),
-        MeshStandardMaterial: new MeshStandardMaterial(),
-        MeshPhongMaterial: new MeshPhongMaterial(),
-        MeshPhysicalMaterial: new MeshPhysicalMaterial(),
-        MeshLambertMaterial: new MeshLambertMaterial(),
+        MeshStandardMaterial: createSurfaceMaterial('panel'),
+        MeshPhongMaterial: createSurfaceMaterial('panel'),
+        MeshPhysicalMaterial: createSurfaceMaterial('panel'),
+        MeshLambertMaterial: createSurfaceMaterial('panel'),
     };
 
     constructor(parent: TBuildProduct) {

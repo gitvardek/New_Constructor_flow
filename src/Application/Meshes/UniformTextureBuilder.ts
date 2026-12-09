@@ -4,6 +4,7 @@ import * as THREETypes from "@/types/types"
 import * as UniformTypes from '@/types/uniformTextureTypes'
 
 import { UniformTextureUtils } from './UniformTextureUtils/UniformTextureUtils';
+import { createSurfaceMaterial } from './Utils/materialPresets';
 
 
 export class UniformTextureBuilder extends UniformTextureUtils {
@@ -614,7 +615,7 @@ export class UniformTextureBuilder extends UniformTextureUtils {
                     return;
                 }
 
-                const material = new THREE.MeshStandardMaterial();
+                const material = createSurfaceMaterial('panel');
                 file.colorSpace = THREE.SRGBColorSpace;
                 material.map = file;
 

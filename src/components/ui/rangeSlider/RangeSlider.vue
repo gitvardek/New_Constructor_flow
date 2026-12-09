@@ -1,5 +1,5 @@
 <template>
-  <div class="range-slider">
+  <div class="range-slider" :class="{ 'range-slider--disabled': disabled }">
     <slot name="title" />
     <input
       ref="range"
@@ -8,6 +8,7 @@
       :max="max"
       :step="step"
       :value="modelValue"
+      :disabled="disabled"
       @input="onInput"
     />
   </div>
@@ -23,11 +24,13 @@ const props = withDefaults(
     min?: number; // Минимальное значение
     max?: number; // Максимальное значение
     step?: number; // Шаг
+    disabled?: boolean;
   }>(),
   {
     min: 0,
     max: 1,
     step: 0.01,
+    disabled: false,
   }
 );
 
@@ -98,6 +101,15 @@ onMounted(() => {
   outline: none;
   transition: background 0.2s ease;
   cursor: pointer;
+}
+
+/* Заблокированный слайдер: приглушаем и убираем курсор-указатель */
+.range-slider--disabled {
+  opacity: 0.4;
+}
+
+.range-slider--disabled input[type="range"] {
+  cursor: default;
 }
 
 /* Chrome thumb */

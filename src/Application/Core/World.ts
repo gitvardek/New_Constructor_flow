@@ -65,9 +65,8 @@ export class World {
         this.onSaveRoom = this.saveRoom.bind(this)
         this.onLoadRoom = this.loadRoom.bind(this)
 
-        this.resources.on('cubeTextureLoaded', () => {
-            this.enviroment = new Environment(root)
-        })
+        // Окружение нужно до загрузки комнаты: loadRoom выставляет его интенсивность
+        this.enviroment = new Environment(root)
         this.vueEvents()
 
 
@@ -177,6 +176,7 @@ export class World {
         this.deepDispose.clearScene(this.scene);
 
         await this.setRoom(roomId);
+        this.enviroment.toggleRefraction(this.roomOptions.getRefractionValue)
         this.lights.setLight(this.room!._wallsGroupSize, 1, this.room!._roomObject)
         await this.trafficManager!.update(this.room!)
 
@@ -187,9 +187,6 @@ export class World {
 
         const toAction: string[] = this.room?.save()
         this.root.userHistory.clearHistory(toAction as string[])
-
-        const invValue = this.roomOptions.getRefractionValue
-        if (this.enviroment) this.enviroment.toggleRefraction(invValue)
 
         const roomWithBasket = this.roomState.rooms.find(el => String(el.id) === String(roomId));
         const basketRaw = roomWithBasket?.basket;
@@ -235,7 +232,9 @@ export class World {
         this.trafficManager?.removeVueEvents();
         this.trafficManager?.dragAndDropManager.dispose();
 
+        this.lights?.dispose()
         this.lights = null
+        this.enviroment?.dispose()
         this.enviroment = null
         this.room = null;
         this.trafficManager = null
