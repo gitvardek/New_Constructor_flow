@@ -10,6 +10,7 @@ import { useExpressions } from "@/utils/useExpressions"
 
 import { TFasadeProp, IProductFull, FasadeTextAlignAction } from "@/types/types"
 import { createDefaultDrawers } from "@/components/right-menu/customiser-pages/DrawerRightPage/domain/drawers"
+import { getTabletopCutServiceId } from "@/ConstructorTabletop/tabletopServices"
 export class Filters extends GlobalsData {
 
     root: THREETypes.TApplication
@@ -326,23 +327,17 @@ export class Filters extends GlobalsData {
     filterUslugi(product_uslugi: number[], product_data: IProductFull) {
 
         const profileExept = 251698 // - U-угол: дефолтное  значение 
+
+        const raspilId = getTabletopCutServiceId(product_uslugi, this._USLUGI)
+
         const getFilteredData = (data, profile = false) => {
             const filtered = (data ?? []).filter(el => el != null && this._USLUGI[el])
 
-            return filtered.reduce((acc, el, index, array) => {
-
-
-
-                const visible = this._USLUGI[el].ID != 98683 // ID Услуги распил
-                let value = profile && el === profileExept
-                if (profile && array.length < 2) {
-                    value = true
-                }
-
-                acc.push({ ...this._USLUGI[el], visible: visible, value: value })
-                return acc
-
-            }, [])
+            return filtered.map(el => {
+                const visible = String(el) !== raspilId
+                const value = profile && (el === profileExept || filtered.length === 1)
+                return { ...this._USLUGI[el], visible, value }
+            })
         }
 
         const uslugi = getFilteredData(product_uslugi)
