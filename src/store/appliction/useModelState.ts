@@ -94,6 +94,7 @@ export const useModelState = defineStore('ModelState', () => {
     const _PLINTH = computed(() => _APP.value.PLINTH || [])
     const _PROFILE = computed(() => _APP.value.PROFILE || [])
     const _MILLING = computed(() => _APP.value.MILLING || [])
+    const _USLUGI = computed(() => _APP.value.USLUGI || [])
     const _MODELS = computed(() => _APP.value.MODELS || [])
     const _SHOWCASE = computed(() => _APP.value.SHOWCASE || [])
     const _GLASS = computed(() => _APP.value.GLASS || [])
@@ -852,6 +853,7 @@ export const useModelState = defineStore('ModelState', () => {
         _WARDROBE_SYSTEM,
         _SECTIONS,
         _DRAWERS,
+        _USLUGI,
 
         getModels,
 

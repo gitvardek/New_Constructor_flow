@@ -10,6 +10,7 @@ import { getWardrobeAngledShelfLength, getWardrobeShelfDepth, getWardrobeShelfTh
 import { getCabinetHeight, getCabinetWidth } from "@/components/UMconstructor/cabinet/CabinetSystem"
 import { WARDROBE_PROFILE_DEPTH } from "@/Application/F-wardrobeData"
 import { isDrawersEnabled } from "@/components/right-menu/customiser-pages/DrawerRightPage/domain/drawers"
+import { getTabletopCutServiceId } from "@/ConstructorTabletop/tabletopServices"
 
 const appDataStore = useAppData();
 const modelState = useModelState();
@@ -1072,7 +1073,9 @@ export function createBasketItem(objProps: TTotalProps, index: number, key: any 
   }
 
   if (objProps.RASPIL.data && objProps.RASPIL.data.length > 1) {
-    props.USLUGI.push("98683");
+    const product = modelState._PRODUCTS[objProps.PRODUCT];
+    const raspilId = getTabletopCutServiceId(product?.USLUGI, modelState._USLUGI);
+    props.USLUGI.push(raspilId);
     pushGlobalUslugi();
   }
 

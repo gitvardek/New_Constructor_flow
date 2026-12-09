@@ -22,6 +22,14 @@ type TabletopProfile = Pick<TabletopService, 'ID' | 'value'>
 type ProfileSettings = { PROFILE: ServiceId; SERVICE?: ServiceId[] }
 type TabletopSection = { serviseData?: TabletopService[] }
 
+export function getTabletopCutServiceId(
+    serviceIds: readonly (ServiceId | null | undefined)[] | null | undefined,
+    services: Record<ServiceId, { isseparate?: ServiceId } | undefined>,
+): string {
+    const id = serviceIds?.find(id => id != null && String(services[id]?.isseparate) === '1')
+    return String(id ?? '98683')
+}
+
 export function isGlobalService(service?: TabletopService) {
     return parseInt(String(service?.separated), 10) === 0
 }
