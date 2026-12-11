@@ -8,8 +8,7 @@ import { useEventBus } from '@/store/appliction/useEventBus';
 import { useModelState } from '@/store/appliction/useModelState';
 import { useUniformState } from "@/store/appliction/useUniformState";
 
-import { OBB } from 'three/examples/jsm/math/OBB.js';
-import { OBBHelper } from "../Utils/CalculateBoundingBox";
+import { getCenterOffset, getWorldRotationMatrix } from '../Room/OBBCollider';
 
 export class SetObject {
     eventBus: ReturnType<typeof useEventBus> = useEventBus()
@@ -70,7 +69,6 @@ export class SetObject {
 
         object.position.copy(adjustedPosition.position);
         object.rotation.copy(adjustedPosition.rotation)
-        object.userData.obb.applyMatrix4(object.matrixWorld)
 
         CONFIG.POSITION = object.position.clone();
         CONFIG.ROTATION = object.rotation.clone();
@@ -78,6 +76,11 @@ export class SetObject {
         object.userData.current = true
 
         this.scene.add(object);
+        const { obb } = object.userData;
+        // Полуразмеры OBB уже в миллиметрах. При размещении обновляем центр и поворот.
+        object.userData.obbCenter ??= obb.center.clone();
+        obb.center.copy(object.position).add(getCenterOffset(object, object.rotation, 'obbCenter'));
+        obb.rotation.setFromMatrix4(getWorldRotationMatrix(object));
         object.userData.aabb = new THREE.Box3().setFromObject(object);
         object.userData.basketId = object.id
 
