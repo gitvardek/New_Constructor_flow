@@ -80,6 +80,24 @@ export default class DrawerFillingHandler {
         return { height, depth }
     };
 
+    getDrawerFasadeDimensions(product: any, productGroupID: number, grid: GridModule) {
+        let manufacturerOffset = Number(product.FASADE_DRAWER_OFFSET) || 0
+        if (!manufacturerOffset) {
+            const name = (product.EN_NAME || product.NAME || "").toLowerCase()
+            Object.entries(MANUFACTURER).forEach(([key, offset]) => {
+                if (name.includes(key)) manufacturerOffset = offset
+            })
+        }
+
+        const range = isUniversalDrawer(productGroupID, this.UNIVERSAL_DRAWER_IDS) && product.DROWER_FASADE_HEIGHT
+            ? product.DROWER_FASADE_HEIGHT[this.getUniversalDrawerSizes(product, grid).height]
+            : undefined
+        const minY = range ? range.min : product.MIN_FASADE_SIZE
+        const maxY = range ? range.max : product.MAX_FASADE_SIZE
+
+        return { height: Number(minY), minY, maxY, manufacturerOffset }
+    };
+
     // Глубины из каталога товара (SIZE_EDIT_DEPTH), очищенные от мусора.
     private getCatalogDepths(product: any): number[] {
         return (product?.SIZE_EDIT_DEPTH ?? [])
@@ -376,6 +394,7 @@ export default class DrawerFillingHandler {
         currentSection: GridSection,
         grid: GridModule,
         startFillingData: any,
+        ceiling?: number,
     ): void {
         console.log(product.MIN_FASADE_SIZE, 'MIN_FASADE_SIZE')
 
@@ -416,17 +435,7 @@ export default class DrawerFillingHandler {
             baseFasade.loopsSide = LOOPSIDE['none']
         }
 
-        let manufacturerOffset = 0
-        let manufacturer_name = product.EN_NAME?.toLowerCase() || product.NAME?.toLowerCase()
-        if (product.FASADE_DRAWER_OFFSET) {
-            manufacturerOffset = product.FASADE_DRAWER_OFFSET
-        } else
-            Object.entries(MANUFACTURER).forEach(([key, offset]) => {
-                if (manufacturer_name.includes(key)) {
-                    manufacturer_name = key
-                    manufacturerOffset = offset
-                }
-            })
+        const dimensions = this.getDrawerFasadeDimensions(product, productGroupID, grid)
 
         fillingObject.type = "drawer"
         fillingObject.moduleThickness = grid.moduleThickness
@@ -436,35 +445,22 @@ export default class DrawerFillingHandler {
             id: currentSection.fasadesDrawers.length + 1,
             fasadeDrawerId: currentSection.fasadesDrawers.length + 1,
             width: correctSectionFasadeWidth,
-            height: product.MIN_FASADE_SIZE,
-            minY: product.MIN_FASADE_SIZE,
-            maxY: product.MAX_FASADE_SIZE,
+            ...dimensions,
             loopsSide: false,
-            position: new THREE.Vector2(baseFasade.position.x, grid.height - (startFillingData.y + startFillingData.height + manufacturerOffset)),
+            position: new THREE.Vector2(baseFasade.position.x, grid.height - (startFillingData.y + startFillingData.height + dimensions.manufacturerOffset)),
             material: <TFasadeProp>{
                 ...baseFasade.material,
                 HANDLES: { ...baseFasade.material.HANDLES }
             },
             type: "fasade",
-            manufacturerOffset,
             item: fillingObject.id,
             sec,
             cell,
             row,
         }
 
-        if (UM_DRAWERS_IDS.UNIVERSAL.includes(productGroupID) && product.DROWER_FASADE_HEIGHT) {
-            const { height: universalHeight } = this.getUniversalDrawerSizes(product, grid)
-            const fasadeRange = product.DROWER_FASADE_HEIGHT[String(universalHeight)];
-            if (fasadeRange) {
-                fillingObject.fasade.minY = fasadeRange.min;
-                fillingObject.fasade.maxY = fasadeRange.max;
-                fillingObject.fasade.height = fasadeRange.min;
-            }
-        }
-
         currentSection.fasadesDrawers.push(fillingObject.fasade);
-        this.scope.FASADES.EXTERNAL_FASADES.calcDrawersFasades(sec, false, grid)
+        this.scope.FASADES.EXTERNAL_FASADES.calcDrawersFasades(sec, false, grid, ceiling)
         this.scope.callAlert('warning', 'Проверьте корректность рассчитанной позиции ящика!')
     }
 

@@ -273,11 +273,25 @@ export default class FillingsManager {
             return;
         }
 
-        const startFillingData = this.createFillingDataToCheck(product, currentModuleSegment, grid, isVerticalItem, !!product.MIN_FASADE_SIZE);
+        const checkDrawerFasade = product.MIN_FASADE_SIZE && (
+            this.OUTER_DRAWER_IDS.includes(productGroupID) || UM_DRAWERS_IDS.UNIVERSAL.includes(productGroupID)
+        )
+        const drawerFasade = checkDrawerFasade ? {
+            ...this.drawers.getDrawerFasadeDimensions(product, productGroupID, grid),
+            moduleHeight: grid.height,
+            floor: (grid.horizont ?? 0) + 2,
+            ceiling: Math.min(this.scope.FASADES.EXTERNAL_FASADES.doorTop(grid), grid.height - 2),
+        } : undefined
+        const startFillingData = this.createFillingDataToCheck(
+            product, currentModuleSegment, grid, isVerticalItem, !!product.MIN_FASADE_SIZE, drawerFasade,
+        );
 
 
         if (!startFillingData) {
-            this.scope.callAlert("error", "Нет места для размещения")
+            const message = drawerFasade
+                ? `Нет места для ящика: фасад высотой ${drawerFasade.height} мм должен полностью помещаться в фасадной зоне`
+                : "Нет места для размещения"
+            this.scope.callAlert("error", message)
             return;
         }
 
@@ -344,7 +358,7 @@ export default class FillingsManager {
             currentFillingsArray.push(fillingObject);
 
         if (product.MIN_FASADE_SIZE) {
-            this.drawers.attachFasade(fillingObject, product, productGroupID, sec, cell, row, currentSection, grid, startFillingData)
+            this.drawers.attachFasade(fillingObject, product, productGroupID, sec, cell, row, currentSection, grid, startFillingData, drawerFasade?.ceiling)
         }
 
         this.scope.LOOPS.addCollisionExclusionRule(this.loopCollisionExclusion)
