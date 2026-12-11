@@ -771,8 +771,10 @@ class Shape extends Helpers {
                 }
             }
 
-            horizontalCheck = thisPosY < otherShapePosY + otherShapeHeight
-                && otherShapePosY < thisPosY + thisHeight;
+            // При вставке ровно на границе зазора округление в пикселях не должно давать пересечение.
+            const tolerance = this.data.drawerFasade ? 1e-6 : 0
+            horizontalCheck = thisPosY < otherShapePosY + otherShapeHeight - tolerance
+                && otherShapePosY < thisPosY + thisHeight - tolerance;
 
         }
 
@@ -1368,6 +1370,33 @@ class ShapeAdjuster extends Helpers {
             const x = bounds.x
             let maxY = bounds.y + bounds.height
             let minY = bounds.y
+
+            const drawerFasade = shape.data.drawerFasade
+            if (drawerFasade) {
+                const { floor, ceiling, moduleHeight, manufacturerOffset, height: fasadeHeight } = drawerFasade
+                const bodyHeight = Number(shape.data.height)
+                // Границы фасада заданы от дна модуля, а позиция тела — от его верха.
+                const bodyYAtCeiling = moduleHeight - ceiling - bodyHeight - manufacturerOffset + fasadeHeight
+                const bodyYAtFloor = moduleHeight - floor - bodyHeight - manufacturerOffset
+                // Координаты вставки сохраняются в целых мм. Допуск нужен для погрешности перевода из пикселей.
+                const firstY = Math.ceil(Math.max(this.getMmHeight(minY) - 1e-6, bodyYAtCeiling))
+                const lastY = Math.floor(Math.min(this.getMmHeight(maxY) - bodyHeight + 1e-6, bodyYAtFloor))
+                shape.data.fasade = drawerFasade
+                shape.graphic.position.x = x
+
+                for (let bodyY = lastY; bodyY >= firstY; bodyY--) {
+                    const y = this.getPixelHeight(bodyY)
+                    shape.graphic.position.y = y
+                    if (!sector.shapes.some(other => other !== shape && shape.checkOverlap(other))) {
+                        shape.graphic.position.x = origX
+                        shape.graphic.position.y = origY
+                        return { x, y }
+                    }
+                }
+                shape.graphic.position.x = origX
+                shape.graphic.position.y = origY
+                return null
+            }
 
             if (shape.data?.data?.MIN_FASADE_SIZE) {
                 let manufacturer_name = shape.data.data.EN_NAME?.toLowerCase() || shape.data.data.NAME?.toLowerCase()

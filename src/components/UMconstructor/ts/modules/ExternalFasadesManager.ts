@@ -50,7 +50,7 @@ export default class ExternalFasadesManager {
         this.scope = this.FASADES_MANAGER.scope;
     }
 
-    calcDrawersFasades(secIndex: number, fillingData: FillingObject = false, grid: GridModule = this.FASADES_MANAGER.scope.UM_STORE.getUMGrid()) {
+    calcDrawersFasades(secIndex: number, fillingData: FillingObject = false, grid: GridModule = this.FASADES_MANAGER.scope.UM_STORE.getUMGrid(), ceiling?: number) {
 
         if (fillingData) {
             if (fillingData.fasade && grid.sections[secIndex].fasadesDrawers) {
@@ -185,7 +185,7 @@ export default class ExternalFasadesManager {
             return []
         })
 
-        this.liftStackAboveBottom(secIndex, grid)
+        this.liftStackAboveBottom(secIndex, grid, ceiling)
 
         let fasadesList = this.calcDrawersFasadesPositons(secIndex, grid) || []
 
@@ -738,10 +738,9 @@ export default class ExternalFasadesManager {
     // Поднимается только то, чему не хватает места: верхнюю деталь двигает лишь сосед
     // снизу, иначе хай-тек профиль, и так стоящий у потолка, уезжал за габарит модуля
     // на каждом пересчёте фасадов
-    liftStackAboveBottom(secIndex: number, grid: GridModule) {
+    liftStackAboveBottom(secIndex: number, grid: GridModule, ceiling = grid.height - 2) {
         const OTSTUP = UM_PARAMS.FASADES_MIN_GAP
         const floor = (grid.horizont ?? 0) + 2
-        const ceiling = grid.height - 2
 
         const drawerFasades = grid.sections?.[secIndex]?.fasadesDrawers ?? []
         if (!drawerFasades.length) return
