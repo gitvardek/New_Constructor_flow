@@ -73,6 +73,36 @@ const selectedFilling = ref<TSelectedCell>(<TSelectedCell>{});
 const { module, UMconstructor } = toRefs(props);
 const { createSurfaceList } = useFigureRightPage();
 
+const outerDrawerTitles = computed(() => {
+  const titles = new Map<FillingObject, string>();
+
+  const addTitles = (fillings: FillingObject[] = []) => {
+    for (const filling of fillings) {
+      if (!UM_DRAWERS_IDS.OUTER.includes(filling.productGroupID) || !filling.fasade) continue;
+
+      const { minY, maxY } = filling.fasade;
+      const minHeight = Number(minY ?? NaN);
+      const maxHeight = Number(maxY ?? NaN);
+      if (Number.isFinite(minHeight) && Number.isFinite(maxHeight) && minHeight <= maxHeight) {
+        titles.set(filling, `${filling.name} (высота фасада ${minHeight}–${maxHeight} мм)`);
+      }
+    }
+  };
+
+  module.value?.sections?.forEach((section) => {
+    addTitles(section.fillings);
+    section.cells?.forEach((cell) => {
+      addTitles(cell.fillings);
+      cell.cellsRows?.forEach((row) => {
+        addTitles(row.fillings);
+        row.extras?.forEach((extra) => addTitles(extra.fillings));
+      });
+    });
+  });
+
+  return titles;
+});
+
 // Номер ящика для заголовка — тот же, которым он подписан на схеме
 const getFillingLabel = (filling: FillingObject) =>
   getSegmentLabel({
@@ -354,7 +384,7 @@ watch(
                         'actions-title--part',
                         { 'actions-title--inner-drawer': UM_DRAWERS_IDS.INNER.includes(filling.productGroupID) && curUMId !== UM_PARAMS.RASPASHNOY_ID },
                       ]" @click="showCurrentCol(secIndex, null, null, null, filling.id)">
-                        {{ filling.name }} №{{ filling.id }}
+                        {{ outerDrawerTitles.get(filling) ?? filling.name }} №{{ filling.id }}
                       </p>
 
                       <button class="no-select actions-btn actions-icon" @click.stop="
@@ -553,7 +583,7 @@ watch(
                             </button>
                             <p class="actions-title actions-title--part"
                               @click="showCurrentCol(secIndex, cellIndex, null, null, filling.id)">
-                              {{ filling.name }} №{{ filling.id }}
+                              {{ outerDrawerTitles.get(filling) ?? filling.name }} №{{ filling.id }}
                             </p>
                           </div>
                         </div>
@@ -735,7 +765,7 @@ watch(
                                 </button>
                                 <p class="actions-title actions-title--part"
                                   @click="showCurrentCol(secIndex, cellIndex, rowIndex, null, filling.id)">
-                                  {{ filling.name }} №{{ filling.id }}
+                                  {{ outerDrawerTitles.get(filling) ?? filling.name }} №{{ filling.id }}
                                 </p>
                               </div>
                             </div>
@@ -922,7 +952,7 @@ watch(
                                     </button>
                                     <p class="actions-title actions-title--part"
                                       @click="showCurrentCol(secIndex, cellIndex, rowIndex, extraIndex, filling.id)">
-                                      {{ filling.name }} №{{ filling.id }}
+                                      {{ outerDrawerTitles.get(filling) ?? filling.name }} №{{ filling.id }}
                                     </p>
                                   </div>
                                 </div>
