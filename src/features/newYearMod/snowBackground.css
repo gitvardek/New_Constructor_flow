@@ -1,0 +1,14 @@
+.new-year-snow-background {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url('./snow.gif');
+  background-repeat: repeat;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .new-year-snow-background {
+    background-image: url('./snow-still.gif');
+  }
+}

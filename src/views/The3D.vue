@@ -55,6 +55,8 @@ import { useToast } from "@/features/toaster/useToast";
 import GenericLoader from "@/components/ui/loader/GenericLoader.vue";
 import TransformController from "@/components/ui/transformController/TransformController.vue";
 import DirectionControl from "@/components/ui/direction/DirectionControl.vue";
+import NewYearToggle from "@/features/newYearMod/NewYearToggle.vue";
+import { readNewYearPreference, saveNewYearPreference } from "@/features/newYearMod/preference";
 import ProductInfoTooltip from "@/features/quickActions/productInfo/ProductInfoTooltip.vue";
 
 import { useSchemeTransition } from "@/store/canvasMerge/schemeTransition";
@@ -100,6 +102,17 @@ const preloaderRef = ref<HTMLElement | null>(null);
 
 const sceneContainer = ref<HTMLElement | null>(null);
 const VerdekConstructor = ref<Application | null>(null);
+const newYearEnabled = ref(readNewYearPreference());
+
+function toggleNewYearMode() {
+  const renderer = toRaw(VerdekConstructor.value)?._renderClass;
+  if (!renderer) return;
+
+  const enabled = !newYearEnabled.value;
+  renderer.setNewYearMode(enabled);
+  newYearEnabled.value = enabled;
+  saveNewYearPreference(enabled);
+}
 
 const controller = ref(false);
 const transformControlsValue = ref<boolean>(false);
@@ -173,7 +186,9 @@ onMounted(async () => {
       eventBus.on("A:PrevAction", setLocalActivateValue);
       eventBus.on("A:GlobalTransformMode_Off", setLocalActivateValue);
       // Создаем приложение
-      VerdekConstructor.value = new Application(sceneContainer.value);
+      const application = new Application(sceneContainer.value);
+      VerdekConstructor.value = application;
+      application._renderClass?.setNewYearMode(newYearEnabled.value);
 
       await nextTick();
       VerdekConstructor.value.refreshViewer();
@@ -559,9 +574,7 @@ const screenPrint = async () => {
   }
 };
 
-// Составной скриншот: WebGL-canvas + CSS2D-лейблы (размерные линейки).
-// CSS2DRenderer рендерит лейблы в отдельный <div>, который не попадает в toBlob().
-// Решение: рисуем WebGL-кадр на offscreen-canvas, затем поверх — текст лейблов.
+// Составной скриншот объединяет фон, WebGL-кадр и размерные линейки.
 const captureCompositeBlob = (): Promise<Blob | null> => {
   return new Promise((resolve) => {
     try {
@@ -577,10 +590,10 @@ const captureCompositeBlob = (): Promise<Blob | null> => {
       const ctx = composite.getContext("2d");
       if (!ctx) { resolve(null); return; }
 
-      // Слой 1: WebGL-кадр
+      toRaw(VerdekConstructor.value)?._renderClass?.paintSnowBackground(ctx, composite.width, composite.height);
       ctx.drawImage(webglCanvas, 0, 0);
 
-      // Слой 2: CSS2D-лейблы
+      // CSS2D-лейблы
       if (labelContainer) {
         // scale = отношение физических пикселей canvas к CSS-пикселям
         const scale = webglCanvas.width / (webglCanvas.offsetWidth || webglCanvas.width);
@@ -972,6 +985,7 @@ watch(
   </div>
   <div class="camera-controller">
     <DirectionControl :type="'centerOnly'" :fontSize="20" @changeDirectionPos="changeCameraPos" />
+    <NewYearToggle v-if="VerdekConstructor" :active="newYearEnabled" @toggle="toggleNewYearMode" />
   </div>
   <transition name="controller-toggle">
     <TransformController v-if="
@@ -986,6 +1000,13 @@ watch(
 </template>
 
 <style lang="scss" scoped>
+.camera-controller {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
 .uniform {
   &__container {
     position: absolute;

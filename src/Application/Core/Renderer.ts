@@ -11,6 +11,7 @@ import { useSceneState } from "@/store/appliction/useSceneState";
 import { useRoomOptions } from "@/components/left-menu/option/roomOptions/useRoomOptons";
 import { getToneMappingExposure, normalizeToneMapping } from "./toneMapping";
 import { PostProcessing } from "./PostProcessing";
+import { NewYearMod } from "@/features/newYearMod/NewYearMod";
 import { TCameraState, TSceneSignature, createCameraState, createSceneSignature, getSceneSignature, hasCameraMoved, saveCameraState } from "./renderSignature";
 
 export class Renderer {
@@ -46,7 +47,7 @@ export class Renderer {
     labelCullingThreshold: number = 10000;
     antialiasing: boolean
     rulerVisible: boolean = true
-    backgroundColor: '#ffffff'
+    private newYearMod: NewYearMod | null = null
 
     postProcessing: PostProcessing | null = null
     quality: THREETypes.TQualityValue = 'off'
@@ -83,6 +84,23 @@ export class Renderer {
         return this.instance
     }
 
+    setNewYearMode(enabled: boolean) {
+        if (enabled === Boolean(this.newYearMod)) return
+
+        if (enabled) {
+            this.newYearMod = new NewYearMod(this.canvas)
+        } else {
+            this.newYearMod.dispose()
+            this.newYearMod = null
+        }
+        this.postProcessing?.setTransparentBackground(enabled)
+        this.requestRender()
+    }
+
+    paintSnowBackground(context: CanvasRenderingContext2D, width: number, height: number) {
+        this.newYearMod?.background.paint(context, width, height, this.instance.getPixelRatio())
+    }
+
     setInstance() {
 
         if (this.instance) {
@@ -106,6 +124,7 @@ export class Renderer {
 
         try {
             this.instance = new THREE.WebGLRenderer({
+                alpha: true,
                 antialias: this.antialiasing,
                 preserveDrawingBuffer: true
             });
@@ -113,7 +132,6 @@ export class Renderer {
             this.instance.outputColorSpace = THREE.SRGBColorSpace;
             this.instance.setSize(this.sizes.width, this.sizes.height);
             this.instance.setPixelRatio(this.sizes.pixelRatio);
-            this.instance.setClearColor('#ffffff')
             // this.instance.logarithmicDepthBuffer = true
             // Карта теней обновляется при изменении сцены и по запросу источника света.
             this.instance.shadowMap.autoUpdate = false;
@@ -137,6 +155,7 @@ export class Renderer {
         this.camera = camera
         this.postProcessing?.dispose()
         this.postProcessing = new PostProcessing(this.instance, this.scene, camera, this.sizes)
+        this.postProcessing.setTransparentBackground(Boolean(this.newYearMod))
         this.applyAmbientOcclusion()
         this.requestRender()
     }
@@ -155,6 +174,7 @@ export class Renderer {
         this.labelRenderer.setSize(this.sizes.width, this.sizes.height);
         this.labelRenderer.domElement.style.position = 'absolute';
         this.labelRenderer.domElement.style.top = '0px';
+          this.labelRenderer.domElement.style.pointerEvents = 'none';
         this.canvas.appendChild(this.labelRenderer.domElement);
     }
 
@@ -301,9 +321,11 @@ export class Renderer {
         if (!this.scene || !this.camera) return
 
         const now = performance.now()
+        const newYearMod = this.newYearMod
 
         // Состав и положение объектов изменились: нужен и новый кадр, и новая карта теней
         if (getSceneSignature(this.scene, this.sceneSignature)) {
+            newYearMod?.invalidateLayout()
             this.instance.shadowMap.needsUpdate = true
             this.debugCounters.scene++
             this.markMoving()
@@ -320,29 +342,37 @@ export class Renderer {
         // Кадр рисуется, пока идут изменения, плюс контрольный кадр раз в секунду
         const moving = now <= this.movingUntil
         const heartbeat = now >= this.nextHeartbeat
+        const sceneFrame = now <= this.renderUntil || heartbeat || this.qualityFramePending
+        const layoutChanged = newYearMod?.updateLayout(now, this.parent._roomManager)
 
         // Движение закончилось — досылаем один кадр в полном качестве, не дожидаясь контрольного
-        if (now > this.renderUntil && !heartbeat && !this.qualityFramePending) {
+        if (!sceneFrame && !layoutChanged && !newYearMod?.needsLightFrame(now, this.postProcessing?.enabled ?? false)) {
             return
         }
 
-        this.nextHeartbeat = now + Renderer.HEARTBEAT
+        if (sceneFrame) this.nextHeartbeat = now + Renderer.HEARTBEAT
         this.debugCounters.frames++
 
-        if (this.postProcessing?.enabled) {
-            // Полное сглаживание стоит нескольких проходов сцены, поэтому включается в покое
-            this.postProcessing.setHighQuality(!moving);
-            this.postProcessing.render();
-        } else {
-            this.instance.render(this.scene, this.camera);
+        newYearMod?.beginFrame(this.scene, this.instance, now, this.sizes.height)
+        try {
+            if (this.postProcessing?.enabled) {
+                this.postProcessing.setHighQuality(!moving);
+                this.postProcessing.render();
+            } else {
+                this.instance.render(this.scene, this.camera);
+            }
+        } finally {
+            newYearMod?.endFrame()
         }
 
         if (!moving) {
             this.qualityFramePending = false
         }
 
-        this.cullLabelsByDistance();
-        this.labelRenderer.render(this.scene, this.camera);
+        if (sceneFrame) {
+            this.cullLabelsByDistance();
+            this.labelRenderer.render(this.scene, this.camera);
+        }
     }
 
     setQuality(params: string) {
@@ -449,6 +479,9 @@ export class Renderer {
     }
 
     removeVueEvents() {
+        this.newYearMod?.dispose()
+        this.newYearMod = null
+
         this.eventBus.off('A:Quality', this.onSetQuality)
         this.eventBus.off('A:ToneMapping', this.onSetToneMapping)
         this.eventBus.off('A:Load', this.onLoadToneMapping)

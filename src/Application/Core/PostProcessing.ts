@@ -46,7 +46,7 @@ export class PostProcessing {
     private sizes: { width: number, height: number }
 
     /**
-     * Уровень суперсэмплинга в покое: сцена рисуется 2^4 = 16 раз со сдвигом в доли пикселя.
+     * Уровень суперсэмплинга в покое: сцена рисуется 2^2 = 4 раза со сдвигом в доли пикселя.
      * Пока камера или сцена движутся, уровень падает до нуля — один проход, как обычно
      */
     static readonly SSAA_SAMPLE_LEVEL = 2
@@ -56,6 +56,7 @@ export class PostProcessing {
     private gtaoPass: GTAOPass | null = null
     private ssaaPass: SSAARenderPass | null = null
     private highQuality: boolean = true
+    private transparentBackground: boolean = false
 
     constructor(
         renderer: THREE.WebGLRenderer,
@@ -86,6 +87,11 @@ export class PostProcessing {
 
         this.highQuality = value
         this.applySampleLevel()
+    }
+
+    setTransparentBackground(value: boolean) {
+        this.transparentBackground = value
+        this.applyBackground()
     }
 
     /**
@@ -145,6 +151,9 @@ export class PostProcessing {
         // Normal) показывают только промежуточные буферы и нужны лишь для отладки:
         // в них самой сцены в кадре нет
         this.gtaoPass.output = GTAOPass.OUTPUT.Default
+        // Затенение меняет цвет кадра, сохраняя маску прозрачности для фонового слоя.
+        this.gtaoPass.blendMaterial.blendSrcAlpha = THREE.ZeroFactor
+        this.gtaoPass.blendMaterial.blendDstAlpha = THREE.OneFactor
         this.gtaoPass.updateGtaoMaterial({
             radius: PostProcessing.AO_RADIUS,
             thickness: PostProcessing.AO_RADIUS,
@@ -199,9 +208,17 @@ export class PostProcessing {
      * вместе со сценой, без неё попадает в канвас напрямую
      */
     private applyBackground() {
-        const value = this.enabled ? PostProcessing.BACKGROUND_VALUE : 1
+        const alpha = this.transparentBackground ? 0 : 1
+        const opaqueValue = this.enabled ? PostProcessing.BACKGROUND_VALUE : 1
+        const value = this.transparentBackground ? 0 : opaqueValue
+        const color = new THREE.Color().setRGB(value, value, value, THREE.LinearSRGBColorSpace)
 
-        this.renderer.setClearColor(new THREE.Color().setRGB(value, value, value, THREE.LinearSRGBColorSpace))
+        // SSAARenderPass очищает буфер каждой выборки своим цветом и альфой.
+        if (this.ssaaPass) {
+            this.ssaaPass.clearColor = color
+            this.ssaaPass.clearAlpha = alpha
+        }
+        this.renderer.setClearColor(color, alpha)
     }
 
     setSize(width: number, height: number) {
