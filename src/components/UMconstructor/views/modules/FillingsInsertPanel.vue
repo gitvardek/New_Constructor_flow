@@ -52,11 +52,9 @@ const { isFillingWidthRestricted, isFillingHeightRestricted, isFillingBlocked } 
 });
 
 const toggleFillingGroup = (key: string | number, isOpen: boolean) => {
-  if (isOpen) {
-    openedFillingGroupKey.value = key;
-  } else if (openedFillingGroupKey.value === key) {
-    openedFillingGroupKey.value = null;
-  }
+  if (!isOpen && openedFillingGroupKey.value !== key) return;
+
+  openedFillingGroupKey.value = isOpen ? key : null;
   filteredMaterialList.value = [];
   drawerFilteredItems.value = null;
 };
@@ -87,7 +85,8 @@ const onAddFilling = (filling: any, groupID: number) => {
           </template>
 
           <DrawerFilters v-if="openedFillingGroupKey === key && isDrawerGroup(fillingGroup.groupID)"
-            :items="fillingGroup.items" @update:filtered="drawerFilteredItems = $event" />
+            :group-id="fillingGroup.groupID" :items="fillingGroup.items"
+            @update:filtered="drawerFilteredItems = $event" />
 
           <SearchInput v-if="openedFillingGroupKey === key && !isDrawerGroup(fillingGroup.groupID)" :items="baseItems(fillingGroup, key)"
             @update:filtered="filteredMaterialList = $event" />

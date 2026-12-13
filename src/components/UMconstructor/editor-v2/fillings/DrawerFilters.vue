@@ -5,7 +5,7 @@
 //
 // Фильтрует переданный список и отдаёт результат в update:filtered — родителю
 // остаётся его отрисовать (тот же договор, что у SearchInput).
-import { computed, reactive, watch } from "vue";
+import { computed, watch } from "vue";
 import MainSelect from "@/components/ui/selects/MainSelect.vue";
 import {
   DRAWER_FILTER_ALL,
@@ -14,9 +14,12 @@ import {
   filterDrawerItems,
   getDrawerFilterOptions,
   type DrawerFilterKey,
+  type DrawerFilterState,
 } from "./drawerFilters.ts";
+import { useDrawerFiltersStore } from "./useDrawerFiltersStore.ts";
 
 const props = defineProps<{
+  groupId: string | number;
   items: any[];
 }>();
 
@@ -24,36 +27,48 @@ const emit = defineEmits<{
   (e: "update:filtered", value: any[]): void;
 }>();
 
-const state = reactive(createDrawerFilterState());
+const store = useDrawerFiltersStore();
+
+// Выбор в соседних селектах, ставший невозможным, сбрасываем в "Все" (иначе
+// список товаров оказался бы пустым без видимой причины). Сброс только
+// расширяет выборку, поэтому рекурсии нет.
+const resetUnavailableFilters = (state: DrawerFilterState, changedKey?: DrawerFilterKey) => {
+  for (const { key } of DRAWER_FILTER_FIELDS) {
+    if (key === changedKey || state[key] === DRAWER_FILTER_ALL) continue;
+
+    const isAvailable = getDrawerFilterOptions(props.items, state, key)
+      .some((option) => option.value === state[key]);
+    if (!isAvailable) state[key] = DRAWER_FILTER_ALL;
+  }
+};
+
+const state = computed(() => {
+  const saved = store.byGroup[props.groupId];
+  if (!saved) return createDrawerFilterState();
+
+  const restored = { ...saved };
+  if (props.items.length) resetUnavailableFilters(restored);
+  return restored;
+});
 
 // Каскад: значения каждого селекта — только те, что реально есть у товаров,
 // прошедших остальные два фильтра.
 const fields = computed(() => DRAWER_FILTER_FIELDS.map((field) => ({
   ...field,
-  options: getDrawerFilterOptions(props.items, state, field.key),
+  options: getDrawerFilterOptions(props.items, state.value, field.key),
 })));
 
 // Селекты показываем, только если каталог отдал хоть одно значение фильтра.
 const hasFilters = computed(() => fields.value.some(({ options }) => options.length > 0));
 
-const filtered = computed(() => filterDrawerItems(props.items, state));
+const filtered = computed(() => filterDrawerItems(props.items, state.value));
 
 watch(filtered, (value) => emit("update:filtered", value), { immediate: true });
 
-// Выбор в соседних селектах, ставший невозможным, сбрасываем в "Все" (иначе
-// список товаров оказался бы пустым без видимой причины). Сброс только
-// расширяет выборку, поэтому рекурсии нет.
 const onChange = (key: DrawerFilterKey, value: string | number) => {
-  state[key] = String(value);
-
-  DRAWER_FILTER_FIELDS.forEach((field) => {
-    if (field.key === key || state[field.key] === DRAWER_FILTER_ALL) return;
-
-    const isAvailable = getDrawerFilterOptions(props.items, state, field.key)
-      .some((option) => option.value === state[field.key]);
-
-    if (!isAvailable) state[field.key] = DRAWER_FILTER_ALL;
-  });
+  const next = { ...state.value, [key]: String(value) };
+  resetUnavailableFilters(next, key);
+  store.byGroup[props.groupId] = next;
 };
 </script>
 

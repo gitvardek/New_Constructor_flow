@@ -201,7 +201,8 @@ export default class FillingsCore {
         currentSpace,
         grid: GridModule = this.scope.UM_STORE.getUMGrid(),
         isVerticalItem = false,
-        isDrawer = false
+        isDrawer = false,
+        drawerFasade?: { height: number; manufacturerOffset: number; moduleHeight: number; floor: number; ceiling: number },
     ) {
         if (!product || !currentSpace) return false
 
@@ -225,6 +226,7 @@ export default class FillingsCore {
             data: product,
             isVerticalItem,
             isDrawer,
+            drawerFasade,
             productGroupID: product.productGroupID,
         };
 

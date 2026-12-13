@@ -54,8 +54,9 @@ const drawerFilteredItems = ref<any[] | null>(null);
 // false с :open может прийти каскадом от ранее открытой группы — закрываем,
 // только если закрылась текущая (как toggleCategory в WardrobeInsertView).
 const toggleGroup = (groupId: number, isOpen: boolean) => {
-  if (isOpen) openGroupId.value = groupId;
-  else if (openGroupId.value === groupId) openGroupId.value = null;
+  if (!isOpen && openGroupId.value !== groupId) return;
+
+  openGroupId.value = isOpen ? groupId : null;
   filteredItems.value = [];
   drawerFilteredItems.value = null;
 };
@@ -107,7 +108,7 @@ const addFilling = (group: FillingGroup, item: any) => {
         </template>
 
         <DrawerFilters v-if="openGroupId === group.groupID && isDrawerGroup(group.groupID)" :items="group.items"
-          @update:filtered="drawerFilteredItems = $event" />
+          :group-id="group.groupID" @update:filtered="drawerFilteredItems = $event" />
 
         <SearchInput v-if="openGroupId === group.groupID && !isDrawerGroup(group.groupID)" :items="baseItems(group)"
           @update:filtered="filteredItems = $event" />
