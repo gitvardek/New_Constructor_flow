@@ -4,6 +4,7 @@ import {
   createBulbs, createTree, createTreeContactShadow, MAX_WALL_BULBS, TREE_BULBS,
   TREE_HEIGHT, TREE_STAR_COLOR, TREE_STAR_Y, treeBulbOffset, updateBulbLightColor,
 } from './effects'
+import { createTreeGifts } from './gifts'
 import { SnowBackground } from './SnowBackground'
 import { findTreePosition, getWallNormal } from './treePlacement'
 
@@ -28,6 +29,7 @@ export class NewYearMod {
   private readonly group = new THREE.Group()
   private readonly bulbs = createBulbs()
   private readonly tree = createTree()
+  private readonly treeGifts = createTreeGifts()
   private readonly treeContactShadow = createTreeContactShadow()
   private readonly lightSources = Array.from({ length: MAX_GARLAND_LIGHTS }, () => {
     const light = new THREE.PointLight(0xffffff, 0, 0, 1)
@@ -44,7 +46,7 @@ export class NewYearMod {
 
   constructor(container: HTMLElement) {
     this.background = new SnowBackground(container)
-    this.tree.add(this.treeContactShadow)
+    this.tree.add(this.treeContactShadow, this.treeGifts)
     this.group.add(this.tree, this.bulbs.points, ...this.lightSources.map(source => source.light))
   }
 
@@ -204,7 +206,7 @@ export class NewYearMod {
     this.lightSources.forEach(({ light }) => light.dispose())
     this.tree.geometry.dispose()
     this.tree.material.forEach(material => material.dispose())
-    for (const object of [this.treeContactShadow, this.bulbs.points]) {
+    for (const object of [this.treeContactShadow, this.treeGifts, this.bulbs.points]) {
       object.geometry.dispose()
       object.material.dispose()
     }

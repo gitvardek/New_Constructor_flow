@@ -14,14 +14,14 @@ type Obstacle = { bounds: THREE.Box3; uprightBox?: OBB }
 type SearchCell = { x: number; z: number; halfWidth: number; halfDepth: number }
 
 /** Записывает нормаль видимой стороны стены. Нулевая нормаль означает видимость с обеих сторон. */
-export function getWallNormal(wall: THREE.Mesh, target: THREE.Vector3): THREE.Vector3 {
+export const getWallNormal = (wall: THREE.Mesh, target: THREE.Vector3): THREE.Vector3 => {
   const side = (wall.material as THREE.Material).side
   if (side === THREE.DoubleSide) return target.set(0, 0, 0)
   return target.set(0, 0, side === THREE.BackSide ? -1 : 1).transformDirection(wall.matrixWorld)
 }
 
 /** Сохраняет поворот мебели вокруг вертикали при проверке её контура на полу. */
-function getObstacle(object: THREE.Object3D): Obstacle {
+const getObstacle = (object: THREE.Object3D): Obstacle => {
   const obb = object.userData.obb as OBB | undefined
   if (!obb?.halfSize?.isVector3) return { bounds: new THREE.Box3().setFromObject(object) }
 
@@ -39,11 +39,11 @@ function getObstacle(object: THREE.Object3D): Obstacle {
 }
 
 /** Делит свободный участок, пока не найдёт место с зазором до препятствий. */
-function findInteriorPosition(
+const findInteriorPosition = (
   bounds: THREE.Box3,
   floorY: number,
   clearanceAt: (position: THREE.Vector3) => number,
-): THREE.Vector3 | null {
+): THREE.Vector3 | null => {
   const halfWidth = (bounds.max.x - bounds.min.x) / 2 - CLEARANCE
   const halfDepth = (bounds.max.z - bounds.min.z) / 2 - CLEARANCE
   if (halfWidth < 0 || halfDepth < 0) return null
@@ -73,12 +73,12 @@ function findInteriorPosition(
 }
 
 /** Сохраняет место ёлки или ищет свободную точку в углах, вдоль стен и внутри комнаты. */
-export function findTreePosition(
+export const findTreePosition = (
   floor: THREE.Mesh,
   walls: readonly THREE.Mesh[],
   objects: readonly THREE.Object3D[],
   previous: THREE.Vector3 | null,
-): THREE.Vector3 | null {
+): THREE.Vector3 | null => {
   const { index } = floor.geometry
   if (!index) return null
 
@@ -90,7 +90,7 @@ export function findTreePosition(
   const triangles: THREE.Triangle[] = []
   const edges = new Map<string, Edge>()
 
-  function addEdge(from: number, to: number) {
+  const addEdge = (from: number, to: number) => {
     const key = from < to ? `${from}:${to}` : `${to}:${from}`
     const edge = edges.get(key)
     if (edge) edge.count++
@@ -136,7 +136,7 @@ export function findTreePosition(
   const obstaclePoint = new THREE.Vector3()
 
   /** Возвращает зазор до ближайшего края или препятствия. Вне пола зазор отрицательный. */
-  function clearanceAt(position: THREE.Vector3): number {
+  const clearanceAt = (position: THREE.Vector3): number => {
     let distanceSquared = Infinity
     for (const segment of boundary) {
       distanceSquared = Math.min(distanceSquared, segment.closestPointToPoint(position, true, closest).distanceToSquared(position))

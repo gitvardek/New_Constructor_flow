@@ -17,7 +17,7 @@ const GREEN_PHASE = 2.0944
 const BLUE_PHASE = 4.1888
 
 /** Синхронизирует цвет источника света с оттенком лампочки в шейдере. */
-export function updateBulbLightColor(color: THREE.Color, bulbIndex: number, time: number): void {
+export const updateBulbLightColor = (color: THREE.Color, bulbIndex: number, time: number): void => {
   const phase = time * COLOR_SPEED + bulbIndex * BULB_PHASE_STEP
   color.setRGB(
     0.53 + 0.47 * Math.cos(phase),
@@ -27,7 +27,7 @@ export function updateBulbLightColor(color: THREE.Color, bulbIndex: number, time
 }
 
 /** Собирает лампочки и ореол звезды в одном объекте Points. */
-export function createBulbs() {
+export const createBulbs = () => {
   const capacity = TREE_BULBS + MAX_WALL_BULBS + 1
   const positions = new THREE.Float32BufferAttribute(new Float32Array(capacity * 3), 3)
   // Нормали стен скрывают лампочки при взгляде с обратной стороны.
@@ -105,11 +105,11 @@ export function createBulbs() {
 }
 
 /** Собирает ёлку в один меш с отдельным светящимся материалом звезды. */
-export function createTree() {
+export const createTree = () => {
   const parts: THREE.BufferGeometry[] = []
   const color = new THREE.Color()
 
-  function add(geometry: THREE.BufferGeometry, tint: string, y: number, angle = 0) {
+  const add = (geometry: THREE.BufferGeometry, tint: string, y: number, angle = 0) => {
     const part = geometry.index ? geometry.toNonIndexed() : geometry
     if (part !== geometry) geometry.dispose()
     part.rotateY(angle).translate(0, y, 0)
@@ -170,7 +170,7 @@ export function createTree() {
 }
 
 /** Создаёт мягкую тень у основания, видимую при любом качестве теней сцены. */
-export function createTreeContactShadow() {
+export const createTreeContactShadow = () => {
   const diameter = (TREE_RADIUS + 60) * 2
   const geometry = new THREE.PlaneGeometry(diameter, diameter).rotateX(-Math.PI / 2)
   const material = new THREE.ShaderMaterial({
@@ -199,7 +199,7 @@ export function createTreeContactShadow() {
 }
 
 /** Записывает положение лампочки относительно основания ёлки. */
-export function treeBulbOffset(index: number, target: THREE.Vector3): THREE.Vector3 {
+export const treeBulbOffset = (index: number, target: THREE.Vector3): THREE.Vector3 => {
   const fraction = index / (TREE_BULBS - 1)
   const y = 247 + fraction * 1230
   const angle = fraction * Math.PI * 12

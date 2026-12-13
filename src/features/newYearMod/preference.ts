@@ -1,6 +1,6 @@
 const STORAGE_KEY = 'constructor:newYearMod'
 
-export function readNewYearPreference(): boolean {
+export const readNewYearPreference = (): boolean => {
   try {
     return window.localStorage.getItem(STORAGE_KEY) === 'true'
   } catch {
@@ -8,7 +8,7 @@ export function readNewYearPreference(): boolean {
   }
 }
 
-export function saveNewYearPreference(enabled: boolean): void {
+export const saveNewYearPreference = (enabled: boolean): void => {
   try {
     window.localStorage.setItem(STORAGE_KEY, String(enabled))
   } catch {
