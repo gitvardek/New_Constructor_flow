@@ -84,12 +84,14 @@ export class Renderer {
         return this.instance
     }
 
+    /** Переключает декор и прозрачность WebGL-канваса для GIF-фона. */
     setNewYearMode(enabled: boolean) {
         if (enabled === Boolean(this.newYearMod)) return
 
         if (enabled) {
             this.newYearMod = new NewYearMod(this.canvas)
         } else {
+            this.instance.shadowMap.needsUpdate = true
             this.newYearMod.dispose()
             this.newYearMod = null
         }
@@ -97,8 +99,25 @@ export class Renderer {
         this.requestRender()
     }
 
+    /** Рисует слой снега под WebGL-кадром при экспорте PNG. */
     paintSnowBackground(context: CanvasRenderingContext2D, width: number, height: number) {
         this.newYearMod?.background.paint(context, width, height, this.instance.getPixelRatio())
+    }
+
+    /** Рендерит превью пресета и помечает карту теней для следующего кадра. */
+    renderWithoutNewYearDecorations() {
+        const shadowMap = this.instance.shadowMap
+        const refreshTreeShadow = shadowMap.enabled && this.newYearMod?.hasTree
+        if (refreshTreeShadow) shadowMap.needsUpdate = true
+
+        try {
+            this.instance.render(this.scene, this.camera)
+        } finally {
+            if (refreshTreeShadow) {
+                shadowMap.needsUpdate = true
+                this.requestRender()
+            }
+        }
     }
 
     setInstance() {

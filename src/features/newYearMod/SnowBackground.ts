@@ -15,6 +15,7 @@ export class SnowBackground {
     container.prepend(this.element)
   }
 
+  /** Добавляет статичный кадр снега в PNG-снимок сцены. */
   paint(context: CanvasRenderingContext2D, width: number, height: number, pixelRatio: number): void {
     context.save()
     context.scale(pixelRatio, pixelRatio)

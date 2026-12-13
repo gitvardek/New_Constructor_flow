@@ -87,7 +87,7 @@ const fitCrop = (rect: Rect, canvasWidth: number, canvasHeight: number): Rect | 
  */
 const safeRender = (app: any): void => {
   try {
-    app._renderer.render(app._scene, app._camera)
+    app._renderClass.renderWithoutNewYearDecorations()
   } catch (error) {
     console.warn('Пресет: кадр не перерисован перед снимком', error)
   }
