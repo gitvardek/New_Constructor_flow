@@ -55,6 +55,7 @@ import { useToast } from "@/features/toaster/useToast";
 import GenericLoader from "@/components/ui/loader/GenericLoader.vue";
 import TransformController from "@/components/ui/transformController/TransformController.vue";
 import DirectionControl from "@/components/ui/direction/DirectionControl.vue";
+import Tooltip from "@/components/ui/tooltip/Tooltip.vue";
 import NewYearToggle from "@/features/newYearMod/NewYearToggle.vue";
 import { readNewYearPreference, saveNewYearPreference } from "@/features/newYearMod/preference";
 import ProductInfoTooltip from "@/features/quickActions/productInfo/ProductInfoTooltip.vue";
@@ -984,7 +985,11 @@ watch(
     </div>
   </div>
   <div class="camera-controller">
-    <DirectionControl :type="'centerOnly'" :fontSize="20" @changeDirectionPos="changeCameraPos" />
+    <Tooltip content="Центрировать камеру" position="left">
+      <template #trigger>
+        <DirectionControl :type="'centerOnly'" :fontSize="20" @changeDirectionPos="changeCameraPos" />
+      </template>
+    </Tooltip>
     <NewYearToggle v-if="VerdekConstructor" :active="newYearEnabled" @toggle="toggleNewYearMode" />
   </div>
   <transition name="controller-toggle">

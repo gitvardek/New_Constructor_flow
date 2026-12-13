@@ -1,19 +1,24 @@
 <script setup lang="ts">
+import Tooltip from '@/components/ui/tooltip/Tooltip.vue'
+
 defineProps<{ active: boolean }>()
 defineEmits<{ toggle: [] }>()
 </script>
 
 <template>
-  <button
-    type="button"
-    class="button__rounded new-year-toggle"
-    aria-label="Новогодний режим"
-    :aria-pressed="active"
-    :title="active ? 'Выключить новогодний режим' : 'Включить новогодний режим'"
-    @click="$emit('toggle')"
-  >
-    <span aria-hidden="true">❄</span>
-  </button>
+  <Tooltip content="Новогоднее настроение" position="left">
+    <template #trigger>
+      <button
+        type="button"
+        class="button__rounded new-year-toggle"
+        aria-label="Новогодний режим"
+        :aria-pressed="active"
+        @click="$emit('toggle')"
+      >
+        <span aria-hidden="true">❄</span>
+      </button>
+    </template>
+  </Tooltip>
 </template>
 
 <style scoped>
