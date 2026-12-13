@@ -49,7 +49,7 @@ export class PostProcessing {
      * Уровень суперсэмплинга в покое: сцена рисуется 2^4 = 16 раз со сдвигом в доли пикселя.
      * Пока камера или сцена движутся, уровень падает до нуля — один проход, как обычно
      */
-    static readonly SSAA_SAMPLE_LEVEL = 4
+    static readonly SSAA_SAMPLE_LEVEL = 2
 
     private composer: EffectComposer | null = null
     private renderTarget: THREE.WebGLRenderTarget | null = null

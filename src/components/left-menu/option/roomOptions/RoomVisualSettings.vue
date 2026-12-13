@@ -173,7 +173,7 @@ watch(localSoftShadows, (v) => emit("update:softShadows", v));
           <RangeSlider v-model="localEnvironmentRotation" :min="0" :max="360" :step="1" :showValue="true"
             :disabled="!props.refraction">
             <template #title>
-              <p class="label__text">Поворот окружения</p>
+              <p class="label__text">Поворот отражения</p>
             </template>
           </RangeSlider>
         </div>
@@ -217,7 +217,7 @@ watch(localSoftShadows, (v) => emit("update:softShadows", v));
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 0.75rem;
-      justify-items: center;
+      // justify-items: center;
       align-items: end;
     }
   }
