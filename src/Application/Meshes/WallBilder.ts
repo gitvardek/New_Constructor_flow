@@ -6,6 +6,7 @@ import * as THREETypes from "@/types/types"
 import { OBB } from 'three/examples/jsm/math/OBB.js';
 
 import { Resources } from "../Utils/Resources";
+import { createSurfaceMaterial } from "./Utils/materialPresets";
 import { useAppData } from "@/store/appliction/useAppData";
 import { useMenuStore } from '@/store/appStore/useMenuStore.ts';
 
@@ -216,13 +217,10 @@ export class WallBuilder {
         type: string,
         textureId: number | string,
         dimensions?: number[]
-    ): THREE.MeshPhysicalMaterial {
+    ): THREE.MeshStandardMaterial {
 
-        const material = new THREE.MeshPhysicalMaterial({
-            metalness: 0.5,
-            roughness: 0.5,
-            clearcoat: 0,
-            clearcoatRoughness: 0.6,
+        // Лака у стен и пола нет, поэтому MeshPhysical (дороже в шейдере) не нужен
+        const material = createSurfaceMaterial(type === 'floor' ? 'floor' : 'wall', {
             side: side as THREE.Side,
         });
 
@@ -241,7 +239,7 @@ export class WallBuilder {
     private loadTexture(
         type: string,
         textureId: number | string,
-        material: THREE.MeshPhysicalMaterial,
+        material: THREE.MeshStandardMaterial,
         dimensions?: number[]
     ): void {
         const textureData = this.textureDataMap[type];
@@ -267,7 +265,7 @@ export class WallBuilder {
     }
     // Обновляем текстуру
     updateTexture(mesh: THREE.Mesh, type: string, textureId: string | number, dimensions: number[]): void {
-        const material = mesh.material as THREE.MeshPhysicalMaterial;
+        const material = mesh.material as THREE.MeshStandardMaterial;
 
         if (!material) {
             console.warn("У объекта нет материала для обновления.");

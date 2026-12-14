@@ -33,7 +33,6 @@ import { DeepDispose } from "../Utils/DeepDispose"
 // import { MeshEvents } from '../Meshes/Utils/Events';
 
 import { Resources } from "../Utils/Resources";
-import { ENVIROMENT_MAP } from "../F-mockapi";
 import { UniversalGeometryBuilder } from "@/Application/Meshes/UniversalModuleUtils/UniversalGeometryBuilder.ts";
 import UMconstructorClass from "@/components/UMconstructor/ts/UMconstructorClass";
 
@@ -57,7 +56,6 @@ export class Application {
     private resources: Resources | null = null
     private deepDispose: DeepDispose | null = null
     private transformControlsManager: TransformControlsManager | null = null
-    private enviromentData: { [key: string]: any } | null = ENVIROMENT_MAP[0]
 
     private world: World | null = null;
     private geometryBuilder: GeometryBuilder | null
@@ -93,6 +91,11 @@ export class Application {
         this.camera = new Camera(this)
         this.renderer = new Renderer(this)
 
+        const maxAnisotropy = this.renderer.instance?.capabilities.getMaxAnisotropy()
+        if (maxAnisotropy) {
+            this.resources.setMaxAnisotropy(maxAnisotropy)
+        }
+
         this.lights = new AppLights(this)
 
         this.useEdgeBuilder = new UseEdgeBuilder(this)
@@ -119,8 +122,6 @@ export class Application {
         this.world = new World(this)
 
         this.tableTopCreator = new TableTopCreator(this)
-
-        this.resources.startLoading(this.enviromentData!.texture, this.enviromentData!.type)
 
         // /** Привязка методов */
 
@@ -345,7 +346,6 @@ export class Application {
             // Очищаем ссылки
             this.productInfoHover = null;
             this.meshEvents = null;
-            this.enviromentData = null;
             this.setObject = null;
             this.resources = null;
             this.sizes = null;
@@ -372,14 +372,17 @@ export class Application {
     public udateCamera(value: boolean) {
         this.camera!.ortoCamera = value
         this.camera!.setInstance()
-        this.renderer!.camera = this.camera!.instance
-        this.renderer!.setInstance()
+        this.renderer!.setCamera(this.camera!.instance)
     }
 
     private vueEvents() {
 
         this.eventBus.onEmitCalled(async (event) => {
             // console.log(`🔥 emit вызван: "${event}"`);
+
+            // Кадр рисуется по изменениям (Renderer.update). Событие приложения почти всегда
+            // что-то меняет в сцене, в том числе так, как отпечаток сцены не замечает
+            this.renderer?.requestRender()
 
             if (this.userHistory.checkEvent(event)) {
                 // console.log(`🔥 emit вызван: "${event}"`);

@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import type { TBuildProduct, TRootOptionType, TTotalProps } from '@/types/types'
 import { WARDROBE_LEG_HEIGHT, WARDROBE_LEG_PLATE_HEIGHT, WARDROBE_LEG_PLATE_WIDTH, WARDROBE_LEG_STEM_WIDTH, WARDROBE_PROFILE_WIDTH, WARDROBE_PROFILE_DEPTH } from '@/Application/F-wardrobeData.ts'
 import { createWardrobeMetalMaterial } from '@/Application/Meshes/Wardrobe/WardrobeFillingMeshBuilder.ts'
+import { createSurfaceMaterial } from '../Utils/materialPresets'
 
 type OptionData = {
     option: THREETypes.TRootOptionType,
@@ -98,11 +99,8 @@ export class LegBuilder {
     }
 
     createLeg(leg_length: number): THREE.Object3D {
-        const material = new THREE.MeshPhongMaterial({
-            emissive: '#000000',
-            color: '#000000',
-            reflectivity: 0.05,
-        })
+        // Чёрный пластик; Phong здесь был бы не виден окружению сцены
+        const material = createSurfaceMaterial('plastic', { color: '#111111' })
 
         const topGeometry = new THREE.CylinderGeometry(14, 14, leg_length, 8)
         const bottomGeometry = new THREE.CylinderGeometry(25, 25, 20, 12)

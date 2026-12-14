@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import * as THREETypes from "@/types/types"
 import { TJSONBuilder, TBuildProduct, TSize, TDeepDispose, TEdgeBuilder } from '@/types/types'
 import { IProduct } from '@/types/interfases'
+import { createSurfaceMaterial } from '../Utils/materialPresets'
 
 
 
@@ -31,7 +32,7 @@ export class TableTopBuilder {
         let material: THREE.MeshStandardMaterial | THREE.MeshPhongMaterial
 
         if (tableProduct.NAME != "Без столешницы") {
-            material = new THREE.MeshStandardMaterial()
+            material = createSurfaceMaterial('panel')
             const texture = tableProduct.texture
 
             this.buildProduct.resources.startLoading(texture.src, 'texture', (file) => {

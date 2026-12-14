@@ -2,97 +2,172 @@
 //@ts-nocheck
 
 import * as THREE from "three"
-// import * as THREEInterfases from "@/types/interfases"
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js"
+import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js"
 import * as THREETypes from "@/types/types"
 
 import { useEventBus } from '@/store/appliction/useEventBus';
-import { useRoomOptions } from "@/components/left-menu/option/roomOptions/useRoomOptons";
+import { useRoomOptions } from '@/components/left-menu/option/roomOptions/useRoomOptons';
+import { useSceneState } from '@/store/appliction/useSceneState';
+import { setMetalEnvironment } from "../Meshes/Utils/materialPresets";
 
+/**
+ * Панорама интерьера для отражений: светлый лофт с окнами, цветонейтральный, чтобы не окрашивать
+ * фасады. Poly Haven, «Studio Small 08», лицензия CC0.
+ */
+const ENVIRONMENT_HDR = `${import.meta.env.BASE_URL}environmentMap/studio_small_08_1k.hdr`
+
+/**
+ * Переключатель «Отражение» подключает HDR-окружение сцены для PBR-материалов.
+ * Направленный и полусферический свет компенсируют его вклад, когда оно выключено.
+ *
+ * Пока грузится HDR, окружение создаётся из процедурной студии RoomEnvironment.
+ * В ней нет изображения — это коробка со светящимися панелями, и на зеркальном стекле
+ * (варочная панель, глянец) видно одно белое пятно. Поэтому после загрузки сцену освещает
+ * фотопанорама интерьера, а студия остаётся запасным вариантом, если панорама не загрузилась.
+ *
+ * Студия не удаляется и после загрузки панорамы: её отражает металл (см. setMetalEnvironment)
+ */
 export class Environment {
 
-    private boundQuality: ((payload: string) => void) | null = null;
+    /** Подобрана замером вместе с коэффициентами AppLights и экспозицией тонового отображения */
+    static readonly INTENSITY = 0.8
+
+    /**
+     * Источники светят по-разному, поэтому интенсивность умножается на коэффициент источника:
+     * он подобран замером так, чтобы средняя яркость кадра со студией и с панорамой совпадала
+     */
+    static readonly STUDIO_SCALE = 1
+    static readonly PANORAMA_SCALE = 1.25
 
     parent: THREETypes.TApplication
-    eventsStore: ReturnType<typeof useEventBus>
-    roomOptions: ReturnType<typeof useRoomOptions> = useRoomOptions()
+    eventsStore: ReturnType<typeof useEventBus> = useEventBus()
     scene: THREE.Scene
 
-    resources: THREETypes.TResources
-    environmentMap: { [key: string]: any } = {}
+    private pmremGenerator: THREE.PMREMGenerator | null = null
+    private studioTarget: THREE.WebGLRenderTarget | null = null
+    private panoramaTarget: THREE.WebGLRenderTarget | null = null
+    private texture: THREE.Texture | null = null
+    private sourceScale: number = Environment.STUDIO_SCALE
+    private enabled = useRoomOptions().getRefractionValue
+    private disposed: boolean = false
+    private onToggleRefraction = (value: boolean) => this.toggleRefraction(value)
+    private onRotation: () => void
+
+    sceneState: ReturnType<typeof useSceneState> = useSceneState()
 
     constructor(parent: THREETypes.TApplication) {
 
         this.parent = parent
         this.scene = this.parent.scene
 
-        this.resources = this.parent.resources
+        // Сам угол лежит в параметрах проекта, отсюда берём только сигнал
+        this.onRotation = () => {
+            this.applyRotation()
+        }
 
-        this.eventsStore = useEventBus()
+        this.pmremGenerator = new THREE.PMREMGenerator(this.parent._renderer)
 
+        this.setStudio()
+        this.applyRotation()
+        this.loadPanorama()
         this.addVueEvents()
     }
 
+    /**
+     * Поворот панорамы вокруг вертикальной оси. Отражения на глянце и в стекле разворачиваются
+     * вслед за ним, поэтому окна панорамы можно увести из кадра или, наоборот, подставить
+     * под фасады. На освещение влияет слабо: панорама почти равномерная
+     */
+    private applyRotation() {
+        const azimuth = THREE.MathUtils.degToRad(this.sceneState.getEnvironmentRotation)
 
-    addEnvironmentMap() {
-        this.environmentMap = {}
-        this.environmentMap.intensity = 0.5
-        this.environmentMap.texture = this.resources.items.environmentMapTexture
-        this.environmentMap.texture.encoding = THREE.SRGBColorSpace
-
-        this.scene.environment = this.environmentMap.texture as any
-
-        this.environmentMap.updateMaterials = () => {
-            this.scene.traverse((child) => {
-
-                if (child instanceof THREE.Mesh && (child.material instanceof THREE.MeshStandardMaterial || child.material instanceof THREE.MeshPhysicalMaterial)) {
-                    child.material.envMap = this.environmentMap.texture as any
-                    child.material.envMapIntensity = this.environmentMap.intensity as any
-                    child.material.needsUpdate = true
-                }
-            })
-        }
-        this.environmentMap.updateMaterials()
+        this.scene.environmentRotation.set(0, azimuth, 0)
+        this.parent._renderClass?.requestRender()
     }
 
-    toggleEnvironmentMap(enable: boolean) {
+    private setStudio() {
+        const roomEnvironment = new RoomEnvironment()
 
-        if (enable) {
-            this.scene.environment = this.environmentMap.texture as any;
-        } else {
-            this.scene.environment = null;
-        }
+        // sigma размывает источники студии, чтобы блики на глянце были мягкими, а не точками
+        this.studioTarget = this.pmremGenerator!.fromScene(roomEnvironment, 0.04)
+        roomEnvironment.dispose()
 
-        // Обновляем материалы
-        this.scene.traverse((child) => {
-            if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshStandardMaterial) {
-                child.material.envMap = enable ? this.environmentMap.texture : null;
-                child.material.needsUpdate = true;
+        setMetalEnvironment(this.studioTarget.texture)
+        this.useSource(this.studioTarget.texture, Environment.STUDIO_SCALE)
+    }
+
+    private loadPanorama() {
+        new RGBELoader().load(
+            ENVIRONMENT_HDR,
+            (texture: THREE.DataTexture) => {
+                // Сцену могли закрыть, пока файл грузился
+                if (this.disposed) {
+                    texture.dispose()
+                    return
+                }
+
+                texture.mapping = THREE.EquirectangularReflectionMapping
+                this.panoramaTarget = this.pmremGenerator!.fromEquirectangular(texture)
+                this.useSource(this.panoramaTarget.texture, Environment.PANORAMA_SCALE)
+
+                texture.dispose()
+                this.disposeGenerator()
+            },
+            undefined,
+            (error: unknown) => {
+                // Остаёмся на студии: сцена освещена, пропадает только рисунок в отражениях
+                console.warn('Не удалось загрузить панораму окружения, используется студия:', error)
+                this.disposeGenerator()
             }
-        });
+        )
+    }
+
+    private useSource(texture: THREE.Texture, scale: number) {
+        this.texture = texture
+        this.sourceScale = scale
+        this.applyIntensity()
+    }
+
+    private applyIntensity() {
+        this.scene.environment = this.enabled ? this.texture : null
+        this.scene.environmentIntensity = Environment.INTENSITY * this.sourceScale
+        this.parent._renderClass?.requestRender()
     }
 
     toggleRefraction(value: boolean) {
-        value ? this.addEnvironmentMap() : this.toggleEnvironmentMap(false)
+        this.enabled = value
+        this.applyIntensity()
+    }
+
+    private disposeGenerator() {
+        this.pmremGenerator?.dispose()
+        this.pmremGenerator = null
     }
 
     addVueEvents() {
-
-        this.boundQuality = (value) => {
-            this.setQuality(value);
-        };
-
-        // this.eventsStore.on('A:Quality', this.boundQuality);
-
-        this.eventsStore.on('A:ToggleRefraction', (value: boolean) => {
-            this.toggleRefraction(value)
-        })
+        this.eventsStore.on('A:ToggleRefraction', this.onToggleRefraction)
+        this.eventsStore.on('A:ChangeEnvironmentRotation', this.onRotation)
+        this.eventsStore.on('A:Load', this.onRotation)
     }
 
-    removeVueEvents() {
+    dispose() {
+        this.disposed = true
+        this.eventsStore.off('A:ToggleRefraction', this.onToggleRefraction)
+        this.eventsStore.off('A:ChangeEnvironmentRotation', this.onRotation)
+        this.eventsStore.off('A:Load', this.onRotation)
 
-        if (this.boundQuality) {
-            this.eventsStore.off('A:Quality', this.boundQuality);
-            this.boundQuality = null;
+        if (this.scene.environment === this.texture) {
+            this.scene.environment = null
         }
+
+        setMetalEnvironment(null)
+
+        this.studioTarget?.dispose()
+        this.panoramaTarget?.dispose()
+        this.studioTarget = null
+        this.panoramaTarget = null
+        this.texture = null
+        this.disposeGenerator()
     }
 }

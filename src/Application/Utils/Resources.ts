@@ -6,16 +6,66 @@ import * as THREEInterfases from "@/types/interfases"
 import { _URL } from "@/types/constants"
 import { EventEmitter } from "./EventEmitter"
 import { FBXLoader, GLTFLoader, ColladaLoader } from "three/examples/jsm/Addons.js"
+import { convertModelMaterials } from "../Meshes/Utils/materialPresets"
 
 export class Resources extends EventEmitter {
     items: { [key: string]: unknown } = {}
     loaders: THREEInterfases.ILoaders | null = null
     loadingManager: THREE.LoadingManager = new THREE.LoadingManager()
     data: any
+    /** Анизотропная фильтрация текстур: без неё дерево под углом (пол, столешницы) размывается */
+    private anisotropy: number = 1
 
     constructor() {
         super()
+        if (import.meta.env.DEV) {
+            // Общий менеджер обрабатывает и файлы моделей, и их вложенные текстуры.
+            this.loadingManager.setURLModifier((url) => {
+                if (!url.startsWith(`${_URL}/upload/`) && !url.startsWith('/upload/')) {
+                    return url
+                }
+
+                const asset = new URL(url, _URL)
+                if (!asset.pathname.startsWith('/upload/')) {
+                    return url
+                }
+
+                return `${import.meta.env.BASE_URL}${asset.pathname.slice(1)}${asset.search}`
+            })
+        }
         this.setLoaders()
+    }
+
+    /**
+     * Resources создаётся раньше рендерера, поэтому предел видеокарты передаётся отдельно.
+     * Больше 8 разница почти незаметна, а на слабых видеокартах 16 уже стоит заметно дороже
+     */
+    setMaxAnisotropy(maxAnisotropy: number) {
+        this.anisotropy = Math.max(1, Math.min(8, maxAnisotropy))
+    }
+
+    private applyTextureSettings(texture: THREE.Texture) {
+        texture.anisotropy = this.anisotropy
+    }
+
+    /**
+     * FBX и DAE приходят с MeshPhong/MeshLambert, которые не видят окружение сцены, и без
+     * флагов теней. Прозрачные части (стекло) тень не отбрасывают: карта теней не учитывает
+     * прозрачность и дала бы сплошное пятно
+     */
+    private prepareLegacyModel(root: THREE.Object3D) {
+        convertModelMaterials(root)
+
+        root.traverse((child: any) => {
+            if (!(child instanceof THREE.Mesh)) {
+                return
+            }
+
+            const materials = Array.isArray(child.material) ? child.material : [child.material]
+
+            child.castShadow = !materials.some((material: THREE.Material) => material?.transparent)
+            child.receiveShadow = true
+        })
     }
 
     get _data() {
@@ -36,6 +86,11 @@ export class Resources extends EventEmitter {
     }
 
     private replaceUrls(obj: string | readonly string[]) {
+        if (import.meta.env.DEV) {
+            const resolve = (path: string) => new URL(path, _URL).href
+            return typeof obj === 'string' ? resolve(obj) : obj.map(resolve)
+        }
+
         return Array.isArray(obj) ? obj.map(o => _URL + o) : _URL + obj
     }
 
@@ -76,18 +131,22 @@ export class Resources extends EventEmitter {
             },
             FBX: async () => {
                 const file = await this.loadWith(this.loaders!.fbxLoader, this.replaceUrls(path) as string)
+                this.prepareLegacyModel(file)
                 return call(file)
             },
             DAE: async () => {
                 const file = await this.loadWith(this.loaders!.daeLoader, this.replaceUrls(path) as string)
+                this.prepareLegacyModel(file.scene)
                 return call(file.scene)
             },
             texture: async () => {
                 const file = await this.loadWith(this.loaders!.textureLoader, this.replaceUrls(path) as string)
+                this.applyTextureSettings(file)
                 return call(file)
             },
             localTexture: async () => {
                 const file = await this.loadWith(this.loaders!.textureLoader, path as string)
+                this.applyTextureSettings(file)
                 return call(file)
             },
             cubeTexture: async () => {

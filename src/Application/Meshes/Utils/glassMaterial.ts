@@ -34,7 +34,8 @@ export const createGlassMaterial = ({
         reflectivity: 1,
         transmission: 0.95,
         roughness,
-        metalness: 0.25,
+        // Стекло — диэлектрик: metalness гасит пропускание и окрашивает стекло отражениями
+        metalness: 0,
         color,
         ior: 1.5,
         thickness: 0.5,
@@ -44,8 +45,6 @@ export const createGlassMaterial = ({
         transparent: true,
         depthWrite: false,
     })
-
-    material.encoding = THREE.SRGBColorSpace
 
     return material
 }

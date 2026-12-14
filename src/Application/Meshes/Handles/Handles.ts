@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { TResources, TBuildProduct, TModelData, TDeepDispose } from '@/types/types'
 import { TFasadeProp } from '@/types/types';
 import { useEventBus } from "@/store/appliction/useEventBus";
+import { createSurfaceMaterial, isMetalName, shininessToRoughness } from "../Utils/materialPresets";
 
 
 export type TCreateHandleParams = {
@@ -276,13 +277,19 @@ export class HandlesBuilder {
 
     private createHandleMaterial(model: TModelData): THREE.Material | null {
         switch (model.material) {
-            case 'MeshPhongMaterial':
-                return new THREE.MeshStandardMaterial({
+            case 'MeshPhongMaterial': {
+                // Значения 0..1 могли подбираться как roughness под прежний код — оставляем их.
+                // Большие — блеск по Фонгу (0..1000): раньше они обрезались до 1, то есть
+                // до полностью матовой ручки, теперь переводятся в roughness
+                const shininess = model.shininess ?? 0
+                const roughness = shininess <= 1 ? shininess : shininessToRoughness(shininess)
+
+                // Признака металла в данных нет — узнаём по названию («хром», «сталь», «алюминий»)
+                return createSurfaceMaterial(isMetalName(model.name) ? 'metal' : 'plastic', {
                     color: `#${model.color}`,
-                    roughness: model.shininess ?? 0,
-                    metalness: 0,
-                    emissive: '#000000',
+                    roughness,
                 })
+            }
             default:
                 console.warn(`Неизвестный тип материала: ${model.material}`)
                 return null

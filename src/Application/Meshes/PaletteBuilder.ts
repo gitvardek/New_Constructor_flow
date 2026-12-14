@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import * as THREETypes from "@/types/types";
 import * as BufferGeometry from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { createSurfaceMaterial } from "./Utils/materialPresets";
 
 export class PaletteBuilder {
     parent: THREETypes.TBuildProduct;
@@ -11,19 +12,11 @@ export class PaletteBuilder {
         this.parent = parent;
     }
 
-    private createMaterial(colorHex: string, roughness: number = 0): THREE.MeshStandardMaterial {
-        const material = new THREE.MeshStandardMaterial({
+    // Глянец — эмаль под прозрачным лаком (MeshPhysical с clearcoat), мат — матовая эмаль
+    private createMaterial(colorHex: string, gloss: boolean): THREE.MeshStandardMaterial {
+        return createSurfaceMaterial(gloss ? 'paintGloss' : 'paintMatte', {
             color: new THREE.Color(`#${colorHex}`),
-            metalness: 0.7,
-            roughness
         });
-
-        material.receiveShadow = true;
-        material.castShadow = true;
-        material.encoding = THREE.SRGBColorSpace;
-        material.needsUpdate = true;
-
-        return material;
     }
 
     private async applyTexture(child: THREE.Mesh, url: any, fasadeSize: THREE.Vector3) {
@@ -35,22 +28,22 @@ export class PaletteBuilder {
         });
     }
 
-    private applyMaterial(child: THREE.Mesh, palette: any, roughness: number) {
-        const material = this.createMaterial(palette.HTML, roughness);
+    private applyMaterial(child: THREE.Mesh, palette: any, gloss: boolean) {
+        const material = this.createMaterial(palette.HTML, gloss);
         child.material = material;
         child.userData.millingMaterial = material;
     }
 
     private async applyKant(paletteData, fasadeMesh: THREE.Mesh, fasadeTexture: string) {
 
-        const rootMaterial = new THREE.MeshStandardMaterial()
+        const rootMaterial = createSurfaceMaterial('panel')
         await this.parent.getTexture({
             material: rootMaterial,
             url: fasadeTexture,
             texture_size: { width: 1024, height: 1024 },
             rotation: Math.PI
         })
-        const kantMaterial = this.createMaterial(paletteData.HTML, 0.5)
+        const kantMaterial = this.createMaterial(paletteData.HTML, false)
 
         const geometry = fasadeMesh.geometry;
 
@@ -104,9 +97,7 @@ export class PaletteBuilder {
         // Покрытия может не быть в каталоге — тогда считаем его глянцевым, как и прежде
         const fasadeName = this.parent.getMaterialRecord('FASADE', fasadeId)?.NAME?.toLowerCase() ?? '';
 
-        const roughnessValue = fasadeName.includes("матовый") ? 0.5 : 0.02;
-
-        return this.createMaterial(palette.HTML, roughnessValue)
+        return this.createMaterial(palette.HTML, !fasadeName.includes("матовый"))
     }
 
     async createPaletteColor({
@@ -130,12 +121,12 @@ export class PaletteBuilder {
 
         const useTexture = palette.TYPE === "KANT"
 
-        const roughnessValue = !useTexture && fasadeName.includes("матовый") ? 0.5 : 0.02;
+        const gloss = useTexture || !fasadeName.includes("матовый");
 
         if (useTexture && fasadeTexture) {
             this.applyKant(palette, fasade, fasadeTexture)
         } else {
-            this.applyMaterial(fasade, palette, roughnessValue);
+            this.applyMaterial(fasade, palette, gloss);
         }
 
 

@@ -6,6 +6,7 @@ import { CSG } from 'three-csg-ts';
 import * as BufferGeometry from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { DeepDispose } from '@/Application/Utils/DeepDispose';
 import { BuildersHelper } from "../../Application/Meshes/BuildersHelper";
+import { createSurfaceMaterial } from "@/Application/Meshes/Utils/materialPresets";
 import { useMenuStore } from '@/store/appStore/useMenuStore.ts';
 import { useModelState } from "@/store/appliction/useModelState";
 
@@ -167,7 +168,7 @@ class TableTopCreator extends BuildersHelper {
 
         // const material = object.userData.PROPS.BODY.userData.MATERIAL
 
-        const material = new THREE.MeshStandardMaterial()
+        const material = createSurfaceMaterial('panel')
         const tableTopMaterial = await this.getMaterial({
             material,
             url: prodTexture.src,
@@ -178,11 +179,10 @@ class TableTopCreator extends BuildersHelper {
         }
         )
 
-        const material2 = new THREE.MeshStandardMaterial()
+        const material2 = createSurfaceMaterial('panel')
         const cromkaData = kromka ? this.getMaterialRecord('HEM', kromka) : null
 
         if (cromkaData) {
-            const cromkaData = this.modelState._HEM[kromka]
             await this.getMaterial({
                 material: material2,
                 url: cromkaData.DETAIL_PICTURE,

@@ -1,6 +1,7 @@
 // @ts-nocheck
-import { Mesh, Color, MeshPhysicalMaterial, MeshStandardMaterial } from "three";
+import { Mesh, Color, MeshPhysicalMaterial } from "three";
 import { TBuildProduct, TFasadeItem } from "@/types/types";
+import { createSurfaceMaterial } from "../Utils/materialPresets";
 
 export class MirrorBuilder {
     parent: TBuildProduct
@@ -10,7 +11,7 @@ export class MirrorBuilder {
 
     async createMirrorMaterial(mesh: Mesh, material: TFasadeItem) {
 
-        const bodyMaterial = new MeshStandardMaterial()
+        const bodyMaterial = createSurfaceMaterial('panel')
         await this.parent.getMaterial({ material: bodyMaterial, url: material.TEXTURE })
 
         const mirrorMaterial = new MeshPhysicalMaterial({
