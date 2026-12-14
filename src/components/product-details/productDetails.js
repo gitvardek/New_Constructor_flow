@@ -2,6 +2,7 @@ import { useCatalogStore } from '@/store/appStore/catalogStore';
 import { useBasketStore } from "@/store/appStore/useBasketStore";
 import { useAuthStore } from "@/store/appStore/authStore";
 import { useConfigStore } from "@/store/appStore/useConfigStore";
+import { useAppData } from "@/store/appliction/useAppData";
 import { BASE_DOMAIN } from "@/utils/originalDomain";
 
 // const catalogStore = useCatalogStore();
@@ -345,13 +346,15 @@ function CatalogApp() {
 		}
 
 
-
+		const productId = formData.get('ID');
+		const product = useAppData().getAppData?.CATALOG?.PRODUCTS?.[productId];
+		const isSizeEditRequired = product?.SIZE_EDIT === 'obligatory';
 
 		// buttonset-паттерн: value="" у radio — берём из текста <label>
 		var sizeEditMap = { SIZEEDITHEIGHT: 'height', SIZEEDITWIDTH: 'width', SIZEEDITDEPTH: 'depth' };
 		Object.keys(sizeEditMap).forEach(function (name) {
 			if (formDataObj[name] !== undefined && formDataObj[name] !== '') {
-				if (formDataObj[name] == formDataObj[sizeEditMap[name]]) {
+				if (formDataObj[name] == formDataObj[sizeEditMap[name]] && !isSizeEditRequired) {
 					delete formDataObj[name];
 				}
 				return;
@@ -367,7 +370,10 @@ function CatalogApp() {
 			}
 
 			//if (!value) value = formDataObj[sizeEditMap[name]] || '';
-			if (value && formDataObj[sizeEditMap[name]] != value) formDataObj[name] = value;
+			//if (value && formDataObj[sizeEditMap[name]] != value) formDataObj[name] = value;
+			if (value && (formDataObj[sizeEditMap[name]] != value)) {
+				formDataObj[name] = value;
+			}
 		});
 
 
@@ -1952,6 +1958,10 @@ function CatalogApp() {
 				urlEncodedData.append(key, value);
 			}
 
+			const productId = urlEncodedData.get('ID');
+			const product = useAppData().getAppData?.CATALOG?.PRODUCTS?.[productId];
+			const isSizeEditRequired = product?.SIZE_EDIT === 'obligatory';
+
 			// Поля размеров могут быть disabled (если есть #sizeeditopt) или иметь value=""
 			// (buttonset-паттерн, где значение живёт в тексте <label>).
 			// Обрабатываем оба случая: поле отсутствует в FormData ИЛИ присутствует пустым.
@@ -1959,7 +1969,7 @@ function CatalogApp() {
 			Object.keys(sizeEditMap).forEach(function (name) {
 				var existing = urlEncodedData.get(name);
 				if (existing !== null && existing !== '') {
-					if (existing == urlEncodedData.get(sizeEditMap[name])) {
+					if (!isSizeEditRequired && existing === urlEncodedData.get(sizeEditMap[name])) {
 						urlEncodedData.delete(name);
 					}
 					return;
@@ -1977,7 +1987,7 @@ function CatalogApp() {
 
 				// последний fallback — обычный input (height/width/depth)
 				//if (!value) value = urlEncodedData.get(sizeEditMap[name]) || '';
-				if (value == urlEncodedData.get(sizeEditMap[name])) return;
+				if (!isSizeEditRequired && value === urlEncodedData.get(sizeEditMap[name])) return;
 
 				if (value) {
 					if (existing === null) {
