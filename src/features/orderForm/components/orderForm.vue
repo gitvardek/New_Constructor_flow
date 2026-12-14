@@ -355,10 +355,10 @@ const submitForm = async () => {
       const intervalMs = 100
       const startedAt = Date.now()
 
-      console.log('[orderForm] wait deliveryCoords after address select', {
-        address,
-        deliveryCoordsInitially: getDeliveryCoords()
-      })
+      // console.log('[orderForm] wait deliveryCoords after address select', {
+        // address,
+        // deliveryCoordsInitially: getDeliveryCoords()
+      // })
 
       while (Date.now() - startedAt < timeoutMs && getDeliveryCoords() === '') {
         await new Promise((resolve) => setTimeout(resolve, intervalMs))
@@ -368,7 +368,7 @@ const submitForm = async () => {
         submitError.value = 'Пожалуйста, выберите адрес из автокомплита Яндекса'
         return { success: false, error: submitError.value }
       }
-      console.log('[orderForm] deliveryCoords received after wait:', getDeliveryCoords())
+      // console.log('[orderForm] deliveryCoords received after wait:', getDeliveryCoords())
     }
 
     if (paySystems.value.length > 0 && !selectedPaySystem.value) {

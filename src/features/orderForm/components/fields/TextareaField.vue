@@ -49,12 +49,12 @@ onMounted(async () => {
 
   const elementId = `field-${props.field.CODE}`
   const inputEl = document.getElementById(elementId) as any
-  console.log('[orderForm][ymap] init SuggestView for element:', {
-    elementId,
-    elementFound: Boolean(inputEl),
-    tagName: inputEl?.tagName,
-    currentValue: inputEl?.value
-  })
+  // console.log('[orderForm][ymap] init SuggestView for element:', {
+    // elementId,
+    // elementFound: Boolean(inputEl),
+    // tagName: inputEl?.tagName,
+    // currentValue: inputEl?.value
+  // })
   let geocodeFn: any = null
   // Геокодирование нужно подгрузить отдельным модулем.
   // Иначе ymaps.geocode может быть undefined.
@@ -69,10 +69,10 @@ onMounted(async () => {
     }
   })
 
-  console.log('[orderForm][ymap] geocodeFn loaded:', Boolean(geocodeFn))
+  // console.log('[orderForm][ymap] geocodeFn loaded:', Boolean(geocodeFn))
   // Вынесем панель подсказок в document.body и дадим высокий z-index,
   // чтобы она не перекрывалась/не уходила "под" другие блоки верстки.
-  console.log('[orderForm][ymap] ymaps.SuggestView:', (ymaps as any)?.SuggestView, typeof (ymaps as any)?.SuggestView)
+  // console.log('[orderForm][ymap] ymaps.SuggestView:', (ymaps as any)?.SuggestView, typeof (ymaps as any)?.SuggestView)
 
   let SuggestViewCtor: any = (ymaps as any)?.SuggestView
   if (!SuggestViewCtor || typeof SuggestViewCtor !== 'function') {
@@ -100,18 +100,18 @@ onMounted(async () => {
       container: document.body,
       zIndex: 1000000
     })
-    console.log('[orderForm][ymap] SuggestView instance created')
+    // console.log('[orderForm][ymap] SuggestView instance created')
   } catch (err) {
     console.error('[orderForm][ymap] Failed to create SuggestView instance', err)
     throw err
   }
 
   suggestView.events.add('select', async (e: any) => {
-    console.log('[orderForm][ymap] SuggestView select fired')
+    // console.log('[orderForm][ymap] SuggestView select fired')
     selectingFromSuggest.value = true
 
     const item = e?.get?.('item')
-    console.log('[orderForm][ymap] geocodeFn typeof:', typeof geocodeFn)
+    // console.log('[orderForm][ymap] geocodeFn typeof:', typeof geocodeFn)
     // В SuggestView:
     // - `displayName` обычно то, что пользователь видит
     // - `value` обычно строка/идентификатор подсказки (зависит от провайдера)
@@ -140,17 +140,17 @@ onMounted(async () => {
     if (!coords && candidates.length) {
       for (const candidate of candidates) {
         try {
-          console.log('[orderForm][ymap] geocode candidate:', candidate)
+          // console.log('[orderForm][ymap] geocode candidate:', candidate)
           if (!geocodeFn) throw new Error('geocodeFn is not loaded')
           const res = await geocodeFn(candidate, { results: 1 })
           const first = res?.geoObjects?.get?.(0)
 
           const nextCoordsRaw = first?.geometry?.getCoordinates?.() ?? null
-          console.log('[orderForm][ymap] geocode result:', {
-            candidate,
-            firstExists: Boolean(first),
-            nextCoordsRaw
-          })
+          // console.log('[orderForm][ymap] geocode result:', {
+            // candidate,
+            // firstExists: Boolean(first),
+            // nextCoordsRaw
+          // })
 
           if (Array.isArray(nextCoordsRaw) && nextCoordsRaw.length >= 2) {
             coords = nextCoordsRaw.slice(0, 2)
@@ -173,12 +173,12 @@ onMounted(async () => {
       candidates[0] ||
       String(item?.value ?? '')
 
-    console.log('[orderForm][ymap] suggest selected:', {
-      addressForInput: selectedAddressForInput,
-      candidates,
-      coords,
-      coordsValue
-    })
+    // console.log('[orderForm][ymap] suggest selected:', {
+      // addressForInput: selectedAddressForInput,
+      // candidates,
+      // coords,
+      // coordsValue
+    // })
 
     emit('update:modelValue', selectedAddressForInput)
     emit('update-delivery-coords', coordsValue)

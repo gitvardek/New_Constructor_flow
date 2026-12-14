@@ -30,7 +30,7 @@ const localLabel = computed(() =>
 
 const onSelect = (opt: TLoopOption, toggle: () => void) => {
   localActiveId.value = opt.id
-  console.log(opt)
+  // console.log(opt)
   emit('change', opt.action, opt.id)
   toggle()
 }

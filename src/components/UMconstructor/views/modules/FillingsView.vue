@@ -281,7 +281,7 @@ const getUniversalHeightOptions = (filling: FillingObject): number[] =>
 
 const curUMId = computed(() => {
   const product = UMconstructor.value?.UM_STORE.getUMData().PRODUCT
-  console.log(product, 'product')
+  // console.log(product, 'product')
   return product
 })
 

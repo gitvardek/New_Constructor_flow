@@ -176,7 +176,7 @@ export default class FillingsManager {
         grid: GridModule = this.scope.UM_STORE.getUMGrid(),
     ) {
 
-        console.log(_product, '_product')
+        // console.log(_product, '_product')
 
         if (!this.drawers.validateUniversalDrawerDepth(_product, productGroupID, grid)) {
             return;

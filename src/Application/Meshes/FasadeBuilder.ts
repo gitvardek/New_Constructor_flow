@@ -597,7 +597,7 @@ export class FasadeBuilder {
             try {
                 curFasade.userData.trueSize.FASADE_DEPTH = fasadePositionData.FASADE_DEPTH;
             } catch (e) {
-                console.log(e);
+                // console.log(e);
             }
         }
 
@@ -760,7 +760,7 @@ export class FasadeBuilder {
         const textureCheck = currentFasadeColor && currentFasadeColor != 7397
         const modelName = fasade_position.FASADE_MODEL;
 
-        console.log(fasade_position, 'fasade_position')
+        // console.log(fasade_position, 'fasade_position')
 
         // Технологический материал «исключения корпуса» нужен обеим веткам, поэтому объявлен
         // до них. Раньше он объявлялся ниже, уже в ветке обычного фасада, а модельная читала

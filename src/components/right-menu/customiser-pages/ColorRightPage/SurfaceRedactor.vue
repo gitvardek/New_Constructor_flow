@@ -57,7 +57,7 @@ const isSearch = computed(() => {
 
 /** Выбор полотна: для корпуса (type="module") — select, для фасада — select_material */
 const changeFasadeTexture = (data: { [key: string]: any }) => {
-  console.log(data, 'data')
+  // console.log(data, 'data')
 
   if (props.type == "module") {
     emit("select", data);

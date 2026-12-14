@@ -203,8 +203,8 @@ const hasMoreSubCategories = computed(
 );
 
 onMounted(async () => {
-  console.log(appData.appData.CITY.config);
-  console.log(appData.appData.CITY.style);
+  // console.log(appData.appData.CITY.config);
+  // console.log(appData.appData.CITY.style);
   await catalogStore.fetchInitialCatalog({
     idSection: false,
     page: "1",

@@ -16,7 +16,7 @@ const DEV_APP_DATA_STUB = {
 export const useAppData = defineStore('AppData', () => {
 
 
-  console.log('START APP CHECK')
+  // console.log('START APP CHECK')
 
 
   const appData = ref<{ [key: string]: any }>({})
@@ -27,10 +27,10 @@ export const useAppData = defineStore('AppData', () => {
   const fetchRemoteData = async () => {
     isLoading.value = true;
     const token = getCookie(COOKIE_NAMES.AUTH_TOKEN);
-    console.log('Start fetch from API')
+    // console.log('Start fetch from API')
     const url = new URL(`https://${BASE_DOMAIN}/api/modellerjwt/auth/getdata/`)
     const currentURL = window.location.href.replace(/^http:\/\//, '');
-    console.log(currentURL, 'currentURL')
+    // console.log(currentURL, 'currentURL')
 
     url.searchParams.append('url', currentURL)
     const response = await fetch(url, {
@@ -143,7 +143,7 @@ export const useAppData = defineStore('AppData', () => {
 
         // Проверяем существование object store перед операцией
         if (!db.objectStoreNames.contains('data')) {
-          console.log('Object store "data" не существует, создаем...')
+          // console.log('Object store "data" не существует, создаем...')
           const transaction = db.transaction(['data'], 'readwrite')
           resolve()
           return
@@ -154,7 +154,7 @@ export const useAppData = defineStore('AppData', () => {
         const clearRequest = store.clear()
 
         clearRequest.onsuccess = function () {
-          console.log('Object store "data" очищен')
+          // console.log('Object store "data" очищен')
           resolve()
         }
 
@@ -220,7 +220,7 @@ export const useAppData = defineStore('AppData', () => {
       let localData = await getFromIndexedDB(indexedDataBase.value)
 
       if (localData) {
-        console.log('Загружено из IndexedDB', localData)
+        // console.log('Загружено из IndexedDB', localData)
         setAppData(localData)
         isLoaded.value = true
         return

@@ -94,7 +94,7 @@ export class JsonBuilder {
                 this.tsargaMaterial = this.createMaterial(json.material, tsargaTexture) as THREE.Material
             }
 
-            console.log(this.tsargaMaterial)
+            // console.log(this.tsargaMaterial)
         }
 
         if (Array.isArray(json.items)) {

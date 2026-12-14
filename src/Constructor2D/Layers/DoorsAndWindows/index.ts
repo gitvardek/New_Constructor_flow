@@ -227,7 +227,7 @@ export default class DoorsAndWindows {
         if (!getBelongsToWall) {
           getBelongsToWall = this.findNearestWall(objectPosition, 50);
           if (getBelongsToWall) {
-            console.log(`Wall not found by polygon check, using nearest wall (id: ${getBelongsToWall.id})`);
+            // console.log(`Wall not found by polygon check, using nearest wall (id: ${getBelongsToWall.id})`);
           }
         }
         
@@ -385,7 +385,7 @@ export default class DoorsAndWindows {
 
         if (result) {
           
-          console.log(`Object ${id} initialized`);
+          // console.log(`Object ${id} initialized`);
           
           // рисуем объект на холсте
           this.draw(id);
@@ -398,7 +398,7 @@ export default class DoorsAndWindows {
 
     // здесь убрали подписки обработчиков
 
-    console.log('DoorsAndWindows layer initialized with', this.drawObjects.length, 'objects');
+    // console.log('DoorsAndWindows layer initialized with', this.drawObjects.length, 'objects');
 
   }
 
@@ -501,7 +501,7 @@ export default class DoorsAndWindows {
         if (pointInRoom) {
           objectData.roomId = rooms[i].id;
           roomIdFound = true;
-          console.log('>>> Объект находится внутри комнаты:', rooms[i].id);
+          // console.log('>>> Объект находится внутри комнаты:', rooms[i].id);
           break;
         }
 
@@ -512,7 +512,7 @@ export default class DoorsAndWindows {
         const wall = this.parent.layers.planner.objectWalls.find((el: ObjectWall) => el.id === getBelongsToWall.id);
         if (wall && wall.roomId) {
           objectData.roomId = wall.roomId;
-          console.log('>>> roomId взят из стены:', wall.roomId);
+          // console.log('>>> roomId взят из стены:', wall.roomId);
         }
       }
 

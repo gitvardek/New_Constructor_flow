@@ -121,7 +121,7 @@ export const usePrint = () => {
             if (fasade.GLASS) rows.push(`Стекло ${n}: ${appData?.GLASS?.[fasade.GLASS]?.NAME || fasade.GLASS}`);
             if (fasade.PATINA) rows.push(`Патина ${n}: ${appData?.PATINA?.[fasade.PATINA]?.NAME || fasade.PATINA}`);
             if (fasade.HANDLES) {
-              console.log(fasade.HANDLES, '<<<<HANDLES>>>>')
+              // console.log(fasade.HANDLES, '<<<<HANDLES>>>>')
 
               const hId = fasade.HANDLES.ID ?? fasade.HANDLES.id;
               if (hId && hId !== 69920) {
@@ -284,13 +284,13 @@ export const usePrint = () => {
         return rows;
       };
 
-      console.log('Найдено скриншотов для печати:', screenshots.length);
+      // console.log('Найдено скриншотов для печати:', screenshots.length);
       if (screenshots.length > 0) {
-        console.log('Детали скриншотов:', screenshots.map(s => ({
-          room: s.roomLabel,
-          mode: s.mode,
-          timestamp: new Date(s.timestamp).toLocaleString()
-        })));
+        // console.log('Детали скриншотов:', screenshots.map(s => ({
+          // room: s.roomLabel,
+          // mode: s.mode,
+          // timestamp: new Date(s.timestamp).toLocaleString()
+        // })));
       }
 
       // Данные корзины
@@ -311,7 +311,7 @@ export const usePrint = () => {
       };
 
       // Показываем индикатор загрузки
-      console.log('Подготовка к печати...');
+      // console.log('Подготовка к печати...');
 
       // Удаляем старые элементы печати, если они существуют
       const existingPrintDiv = document.getElementById('print-content');
@@ -668,20 +668,20 @@ export const usePrint = () => {
       // Ждём загрузки всех изображений перед печатью
       const images = printDiv.querySelectorAll('img');
       if (images.length > 0) {
-        console.log(`Ожидаем загрузки ${images.length} изображений...`);
+        // console.log(`Ожидаем загрузки ${images.length} изображений...`);
 
         const imagePromises = Array.from(images).map((img, index) => {
           return new Promise<void>((resolve, reject) => {
             // Если изображение уже загружено
             if (img.complete && img.naturalWidth > 0) {
-              console.log(`Изображение ${index + 1} уже загружено`);
+              // console.log(`Изображение ${index + 1} уже загружено`);
               resolve();
               return;
             }
 
             // Обработчики событий
             img.onload = () => {
-              console.log(`Изображение ${index + 1} загружено успешно`);
+              // console.log(`Изображение ${index + 1} загружено успешно`);
               resolve();
             };
             img.onerror = () => {
@@ -692,7 +692,7 @@ export const usePrint = () => {
             // Таймаут для предотвращения бесконечного ожидания
             const timeout = setTimeout(() => {
               if (img.complete && img.naturalWidth > 0) {
-                console.log(`Изображение ${index + 1} загружено по таймауту`);
+                // console.log(`Изображение ${index + 1} загружено по таймауту`);
                 resolve();
               } else {
                 reject(new Error(`Таймаут загрузки изображения ${index + 1}`));
@@ -709,7 +709,7 @@ export const usePrint = () => {
 
         try {
           await Promise.all(imagePromises);
-          console.log('Все изображения успешно загружены, открываю диалог печати...');
+          // console.log('Все изображения успешно загружены, открываю диалог печати...');
         } catch (error) {
           console.warn('Некоторые изображения не загрузились, но продолжаем печать:', error);
         }

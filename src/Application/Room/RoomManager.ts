@@ -542,7 +542,7 @@ export class RoomManager extends Room {
             curProd.userData.current = false
         }
         catch (e) {
-            console.log('❌ Контекст userData.current потерян')
+            // console.log('❌ Контекст userData.current потерян')
         }
 
         const saved = await this.saveSingle(curProd, true)

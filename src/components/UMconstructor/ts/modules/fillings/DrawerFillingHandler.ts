@@ -396,7 +396,7 @@ export default class DrawerFillingHandler {
         startFillingData: any,
         ceiling?: number,
     ): void {
-        console.log(product.MIN_FASADE_SIZE, 'MIN_FASADE_SIZE')
+        // console.log(product.MIN_FASADE_SIZE, 'MIN_FASADE_SIZE')
 
         if (!currentSection.fasadesDrawers)
             currentSection.fasadesDrawers = []

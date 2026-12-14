@@ -521,7 +521,7 @@ export function getWardrobeFillingsGroups(wardrobeProductId: number): {
         })
         .filter(Boolean);
 
-    console.log(result, "result")
+    // console.log(result, "result")
 
     return result
 }

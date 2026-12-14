@@ -62,7 +62,7 @@ export const useUmPresetsStore = defineStore('umPresets', () => {
     try {
       const result = await umPresetsApi.getByUser({ page, pageSize: PAGE_SIZE })
 
-      console.log(result, 'result')
+      // console.log(result, 'result')
       // Страницу 1 всегда заменяем целиком (reload), остальные — дописываем,
       // отсекая id, которые уже в списке (запись могли добавить между запросами).
       const known = new Set(page === 1 ? [] : items.value.map((item) => item.id))
@@ -73,7 +73,7 @@ export const useUmPresetsStore = defineStore('umPresets', () => {
       pages.value = result.pages
       loadedPage.value = result.page
 
-      console.log( items.value, result )
+      // console.log( items.value, result )
     } catch (e) {
       error.value = e instanceof Error ? e.message : 'Не удалось загрузить список пресетов'
     } finally {

@@ -158,7 +158,7 @@ const globalOptions = ref<TOptionsMap | null>(null);
 const currentRedactor = ref<boolean>(false);
 
 onBeforeMount(() => {
-  console.log(roomState.getRooms);
+  // console.log(roomState.getRooms);
   prepareOptions();
 });
 

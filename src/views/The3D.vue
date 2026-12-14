@@ -273,7 +273,7 @@ const controlsActivate = (value) => {
       controllerPositionData.value = product.value?.userData.MOUSE_POSITION;
     }
   } catch (e) {
-    console.log("Не удалось найти параметр MOUSE_POSITION", e);
+    // console.log("Не удалось найти параметр MOUSE_POSITION", e);
   }
 };
 
@@ -433,13 +433,13 @@ const screenPrint = async () => {
 
     // Очищаем предыдущие скриншоты перед созданием новых
     screenshotsStore.clearScreenshots();
-    console.log("Предыдущие скриншоты очищены");
+    // console.log("Предыдущие скриншоты очищены");
 
     // Получаем все комнаты из store - используем правильный источник данных
     // const allRooms = schemeTransitionStore.getSchemeTransitionData;
     const allRooms = roomState.getRooms;
 
-    console.log(`Начинаем создание скриншотов для ${allRooms.length} комнат`);
+    // console.log(`Начинаем создание скриншотов для ${allRooms.length} комнат`);
 
     // Сохраняем текущую комнату, чтобы восстановить её после создания скриншотов
     const currentRoomId = roomState.getRoomId || null;
@@ -449,10 +449,10 @@ const screenPrint = async () => {
 
     for (let i = 0; i < allRooms.length; i++) {
       const room = allRooms[i];
-      console.log(
-        `Обрабатываем комнату ${i + 1}/${allRooms.length}: ${room.label || room.id
-        }`,
-      );
+      // console.log(
+        // `Обрабатываем комнату ${i + 1}/${allRooms.length}: ${room.label || room.id
+        // }`,
+      // );
 
       try {
         // Загружаем комнату в сцену через eventBus; сразу регистрируем ожидание
@@ -464,9 +464,9 @@ const screenPrint = async () => {
         // Принудительно рендерим сцену перед созданием скриншота
 
         // 1. Создаем скриншот комнаты в обычном режиме
-        console.log(
-          `Создаем скриншот комнаты "${room.label || room.id}" в обычном режиме`,
-        );
+        // console.log(
+          // `Создаем скриншот комнаты "${room.label || room.id}" в обычном режиме`,
+        // );
         {
           const blob = await captureCompositeBlob();
           if (blob) {
@@ -482,14 +482,14 @@ const screenPrint = async () => {
               timestamp: Date.now(),
               fileName: `3d-screenshot-${cleanRoomName}-normal.png`,
             });
-            console.log(`Скриншот комнаты "${room.label || room.id}" в обычном режиме сохранен в стор`);
+            // console.log(`Скриншот комнаты "${room.label || room.id}" в обычном режиме сохранен в стор`);
           }
         }
 
         // 2. Включаем режим чертежа
-        console.log(
-          `Включаем режим чертежа для комнаты "${room.label || room.id}"`,
-        );
+        // console.log(
+          // `Включаем режим чертежа для комнаты "${room.label || room.id}"`,
+        // );
         await menuStore.toggleDrowModeValue();
         const drawingModeValue = menuStore.getDrowModeValue;
         eventBus.emit("A:DrawingMode", drawingModeValue);
@@ -498,9 +498,9 @@ const screenPrint = async () => {
         await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
         // 3. Создаем скриншот комнаты в режиме чертежа
-        console.log(
-          `Создаем скриншот комнаты "${room.label || room.id}" в режиме чертежа`,
-        );
+        // console.log(
+          // `Создаем скриншот комнаты "${room.label || room.id}" в режиме чертежа`,
+        // );
         {
           const blob = await captureCompositeBlob();
           if (blob) {
@@ -516,7 +516,7 @@ const screenPrint = async () => {
               timestamp: Date.now(),
               fileName: `3d-screenshot-${cleanRoomName}-drawing.png`,
             });
-            console.log(`Скриншот комнаты "${room.label || room.id}" в режиме чертежа сохранен в стор`);
+            // console.log(`Скриншот комнаты "${room.label || room.id}" в режиме чертежа сохранен в стор`);
           }
         }
 
@@ -564,10 +564,10 @@ const screenPrint = async () => {
       eventBus.emit("A:DrawingMode", currentDrawingMode);
     }
 
-    console.log(
-      `Все скриншоты комнат созданы и сохранены в стор. Всего скриншотов: ${screenshotsStore.getScreenshots().length
-      }`,
-    );
+    // console.log(
+      // `Все скриншоты комнат созданы и сохранены в стор. Всего скриншотов: ${screenshotsStore.getScreenshots().length
+      // }`,
+    // );
     eventBus.emit("A:3DScreenshotCreated");
   } catch (error) {
     console.error("Ошибка при создании 3D скриншотов:", error);

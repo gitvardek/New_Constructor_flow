@@ -50,7 +50,7 @@ const filteredData = computed(() => {
       })
       .sort((a, b) => a.SORT - b.SORT);
   } else {
-    console.log("empty");
+    // console.log("empty");
   }
 });
 

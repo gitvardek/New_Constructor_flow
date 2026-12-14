@@ -338,7 +338,7 @@ export class ModulegridParser {
             return false
         }
 
-        console.log(this.builder, 'this.builder.')
+        // console.log(this.builder, 'this.builder.')
 
         const moduleThickness = grid.moduleThickness
         const leftWidth = this.builder._FASADE[CONFIG.LEFTSIDECOLOR?.COLOR]?.DEPTH || moduleThickness

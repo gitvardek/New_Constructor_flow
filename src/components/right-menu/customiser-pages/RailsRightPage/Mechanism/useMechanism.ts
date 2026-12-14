@@ -124,7 +124,7 @@ export const useMechanism = () => {
             return weightData
 
         } catch (e) {
-            console.log('Ошибка в методе weightCalculation объекта useMechanism', e)
+            // console.log('Ошибка в методе weightCalculation объекта useMechanism', e)
             return []
         }
     }
@@ -202,7 +202,7 @@ export const useMechanism = () => {
 
             if (weightsData.includes(null)) {
 
-                console.log('❌ Результат метода weightCalculation объекта useMechanism содержит null');
+                // console.log('❌ Результат метода weightCalculation объекта useMechanism содержит null');
                 CONFIG.MECHANISM = null
                 CONFIG.MECHANISM_TEMP = []
                 return [];
@@ -297,7 +297,7 @@ export const useMechanism = () => {
             return result;
 
         } catch (e) {
-            console.log('❌ Ошибка в методе createMeckhanizmList объекта useMechanism', e);
+            // console.log('❌ Ошибка в методе createMeckhanizmList объекта useMechanism', e);
             return [];
         }
     };

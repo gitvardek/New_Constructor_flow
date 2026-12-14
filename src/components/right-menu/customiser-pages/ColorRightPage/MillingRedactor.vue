@@ -26,7 +26,7 @@ const isSearch = computed(() => {
 });
 
 const changeMilling = (milling) => {
-  console.log(milling, 'milling')
+  // console.log(milling, 'milling')
 
   emit("select_milling", {
     name: milling.NAME,

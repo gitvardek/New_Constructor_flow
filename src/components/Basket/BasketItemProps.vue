@@ -500,7 +500,7 @@ const renderDescription = computed(() => {
               });
             } else {
               value.forEach((el) => {
-                console.log(el, "-------el");
+                // console.log(el, "-------el");
 
                 items.push({
                   key: `

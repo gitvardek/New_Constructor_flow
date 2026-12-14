@@ -127,7 +127,7 @@ const optionsList = computed(() => {
 });
 
 onBeforeMount(() => {
-  console.log(props.options);
+  // console.log(props.options);
 });
 </script>
 

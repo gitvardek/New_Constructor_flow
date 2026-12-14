@@ -236,7 +236,7 @@ export const useBasketStore = defineStore('basket', () => {
       : allBasketItems.value
 
     const result = await syncBasketProductDelay(data)
-    console.log('result', result);
+    // console.log('result', result);
     // Используем basketDelay.value для реактивного обновления
     if (result) {
       basketDelay.value = Array.isArray(result) ? result : [result]

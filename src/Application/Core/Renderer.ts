@@ -327,8 +327,8 @@ export class Renderer {
 
         // Пустые секунды не печатаем, чтобы консоль не забивалась в покое
         if (scene || camera || external || frames) {
-            console.log(`[render] сцена:${scene} камера:${camera} события:${external} кадров:${frames}`
-                + ` движение:${now <= this.movingUntil}`)
+            // console.log(`[render] сцена:${scene} камера:${camera} события:${external} кадров:${frames}`
+                // + ` движение:${now <= this.movingUntil}`)
         }
 
         this.debugCounters = { scene: 0, camera: 0, external: 0, frames: 0 }

@@ -269,13 +269,13 @@ const validPhone = (phone) => {
                   /^[0-9]{11}$/.test(digits);
   
   if (isValid) {
-    console.log('Номер валиден');
+    // console.log('Номер валиден');
     // Автоматически форматируем в правильный вид
     const formatted = `+7 (${digits.substring(1, 4)}) ${digits.substring(4, 7)}-${digits.substring(7, 9)}-${digits.substring(9)}`;
-    console.log('Отформатированный номер:', formatted);
+    // console.log('Отформатированный номер:', formatted);
     return true;
   } else {
-    console.log('Номер невалиден');
+    // console.log('Номер невалиден');
     return false;
   }
 };
