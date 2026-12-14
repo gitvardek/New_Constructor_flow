@@ -3,7 +3,13 @@ import * as THREE from "three"
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js"
 import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js"
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js"
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js"
+import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js"
+import { SMAAPass } from "three/examples/jsm/postprocessing/SMAAPass.js"
 import { SSAARenderPass } from "three/examples/jsm/postprocessing/SSAARenderPass.js"
+import { FXAAShader } from "three/examples/jsm/shaders/FXAAShader.js"
+
+type Antialiasing = "SSAA" | "SMAA" | "FXAA"
 
 /**
  * Пост-обработка кадра: затенение в стыках и нишах (ambient occlusion).
@@ -13,12 +19,14 @@ import { SSAARenderPass } from "three/examples/jsm/postprocessing/SSAARenderPass
  * Именно это выдаёт «компьютерную» картинку. AO добавляет мягкое затенение там, где
  * поверхности сходятся, и предметы перестают «парить».
  *
- * Цепочка: SSAARenderPass (сцена в буфер со сглаживанием) -> GTAOPass (затенение) ->
- * OutputPass (тоновое отображение и sRGB). Тоновое отображение переезжает в OutputPass,
- * потому что three применяет его только при рендере прямо в канвас, а здесь кадр идёт
- * через буфер.
+ * После отрисовки сцены GTAOPass накладывает затенение, а OutputPass выполняет тоновое
+ * отображение и перевод в sRGB. SSAA сглаживает при отрисовке сцены, SMAA и FXAA
+ * обрабатывают готовый кадр после OutputPass.
  */
 export class PostProcessing {
+
+    /** Сглаживание при включённом GTAO. SMAA и FXAA рисуют цветную сцену одним проходом. */
+    static readonly ANTIALIASING: Antialiasing = "SMAA"
 
     /**
      * Радиус сбора затенения в миллиметрах: на 600 мм затеняются углы комнаты, ниши под
@@ -94,14 +102,7 @@ export class PostProcessing {
         this.applyBackground()
     }
 
-    /**
-     * В движении меняется только число выборок сглаживания.
-     *
-     * Затенение при этом не трогаем — оно остаётся включённым всегда. Выключать его на время
-     * движения нельзя: оно заметно темнит стыки, и его появление при остановке читается как
-     * мигание. Число выборок затенения тоже не меняем: оно зашито в шейдер, и его смена
-     * пересобирала бы шейдер на каждый старт и остановку
-     */
+    /** В движении меняется число выборок SSAA. GTAO, SMAA и FXAA работают в том же режиме. */
     private applySampleLevel() {
         if (this.ssaaPass) {
             this.ssaaPass.sampleLevel = this.highQuality ? PostProcessing.SSAA_SAMPLE_LEVEL : 0
@@ -128,22 +129,25 @@ export class PostProcessing {
     private createComposer() {
         const { width, height } = this.sizes
         const pixelRatio = this.renderer.getPixelRatio()
+        const antialiasing = PostProcessing.ANTIALIASING
 
         this.renderTarget = new THREE.WebGLRenderTarget(width * pixelRatio, height * pixelRatio, {
             type: THREE.HalfFloatType,
-            samples: 4, // MSAA можно оставить, но с TAA он менее критичен
+            samples: antialiasing === "SSAA" ? 4 : 0,
         })
 
         this.composer = new EffectComposer(this.renderer, this.renderTarget)
         this.composer.setPixelRatio(pixelRatio)
         this.composer.setSize(width, height)
 
-        // Сцену рисует SSAA: он сам рендерит её несколько раз со сдвигом в доли пикселя
-        // и усредняет. Обычный RenderPass здесь не нужен — это был бы лишний проход
-        this.ssaaPass = new SSAARenderPass(this.scene, this.camera)
-        this.ssaaPass.unbiased = true
-
-        this.composer.addPass(this.ssaaPass)
+        if (antialiasing === "SSAA") {
+            this.ssaaPass = new SSAARenderPass(this.scene, this.camera)
+            this.ssaaPass.unbiased = true
+            this.composer.addPass(this.ssaaPass)
+            this.applySampleLevel()
+        } else {
+            this.composer.addPass(new RenderPass(this.scene, this.camera))
+        }
 
         // 2. GTAO
         this.gtaoPass = new GTAOPass(this.scene, this.camera, width * pixelRatio, height * pixelRatio)
@@ -166,11 +170,38 @@ export class PostProcessing {
         this.excludeTransparentFromAo()
         this.composer.addPass(this.gtaoPass)
 
-        // OutputPass всегда в конце
         this.composer.addPass(new OutputPass())
 
-        // Оба пасса созданы — выставляем им режим качества
-        this.applySampleLevel()
+        if (antialiasing === "SMAA") {
+            this.composer.addPass(this.createSmaaPass(width * pixelRatio, height * pixelRatio))
+        } else if (antialiasing === "FXAA") {
+            const pass = new ShaderPass(FXAAShader)
+            // EffectComposer передаёт размеры буфера в физических пикселях.
+            pass.setSize = (bufferWidth: number, bufferHeight: number) => {
+                pass.uniforms.resolution.value.set(1 / bufferWidth, 1 / bufferHeight)
+            }
+            this.composer.addPass(pass)
+        }
+    }
+
+    private createSmaaPass(width: number, height: number): SMAAPass {
+        const pass = new SMAAPass(width, height)
+        const render = pass.render.bind(pass)
+        const clearColor = new THREE.Color()
+
+        // Шейдер пропускает пиксели без границ. Их вес должен остаться нулевым.
+        pass.clear = true
+        pass.render = (renderer, writeBuffer, readBuffer) => {
+            renderer.getClearColor(clearColor)
+            const clearAlpha = renderer.getClearAlpha()
+            renderer.setClearColor(0x000000, 0)
+            try {
+                render(renderer, writeBuffer, readBuffer)
+            } finally {
+                renderer.setClearColor(clearColor, clearAlpha)
+            }
+        }
+        return pass
     }
 
     /**
