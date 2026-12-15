@@ -11,6 +11,7 @@ import { useToast } from "@/features/toaster/useToast";
 import { SUBTRACTION, Brush, Evaluator } from 'three-bvh-csg';
 import { useConversationActions } from "@/components/right-menu/actions/useConversationActions";
 import { createSurfaceMaterial } from "./Utils/materialPresets";
+import { resolveHandleTypeForMilling } from "./MillingsUtils/resolveHandleTypeForMilling";
 
 
 type TFasadePartPosition = {
@@ -387,10 +388,11 @@ export class FasadeBuilder {
                 fasadeData.MILLING = fasadeData.MILLING
                     ? fasadeData.MILLING
                     : milling != null && millingList.some(item => item.ID == milling) ? milling : firstValueMilling.ID;
-                if (!fasadeData.MILLING_TYPE) {
-                    const fType = FASADE_POSITIONS[key].FASADE_TYPE;
-                    fasadeData.MILLING_TYPE = this.getIntegratedHandleTypeList(milling, fType)[0] ?? null;
-                }
+                fasadeData.MILLING_TYPE = resolveHandleTypeForMilling(
+                    this._MILLING[fasadeData.MILLING],
+                    FASADE_POSITIONS[key].FASADE_TYPE,
+                    fasadeData.MILLING_TYPE,
+                );
                 const selectedPatina = this.getSelectedPatina(fasadeData)
 
                 if (this._MILLING[fasadeData.MILLING]?.PATINAOFF == 1) {
@@ -547,8 +549,11 @@ export class FasadeBuilder {
                 ? fasadeData.MILLING
                 : firstValueMilling.ID ? firstValueMilling.ID : milling;
             if (!fasadeData.MILLING_TYPE) {
-                const fType = FASADE_POSITIONS[fasadeNdx].FASADE_TYPE;
-                fasadeData.MILLING_TYPE = this.getIntegratedHandleTypeList(fasadeData.MILLING, fType)[0] ?? null;
+                fasadeData.MILLING_TYPE = resolveHandleTypeForMilling(
+                    this._MILLING[fasadeData.MILLING],
+                    FASADE_POSITIONS[fasadeNdx].FASADE_TYPE,
+                    null,
+                );
             }
             const selectedPatina = this.getSelectedPatina(fasadeData)
 
@@ -1153,20 +1158,6 @@ export class FasadeBuilder {
     //------------------------------
     /** @Интегрированная_ручка */
     //------------------------------
-
-    private getIntegratedHandleTypeList = (data: TMillingListItem, fType: number[]) => {
-
-        if (!this._MILLING[data]) return [null];
-        if (!fType) return [null];
-
-        if (!fType) return false
-
-        const prepare = this._MILLING[data].fasade_type.filter(el => {
-            return fType.includes(el)
-        })
-
-        return prepare;
-    }
 
     // ---------------------------------------------------------------------------
     // Работа с опциями

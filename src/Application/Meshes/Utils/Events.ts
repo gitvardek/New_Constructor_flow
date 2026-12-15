@@ -7,6 +7,7 @@ import { TCreateHandleParams } from '../Handles/Handles';
 // import GUI from 'lil-gui';
 
 import { useMillingAction } from '../MillingsUtils/useMillingActions';
+import { resolveHandleTypeForMilling } from '../MillingsUtils/resolveHandleTypeForMilling';
 import { useEventBus } from '@/store/appliction/useEventBus';
 import { DeepDispose } from '@/Application/Utils/DeepDispose';
 import { BuildProduct } from '../BuildProduct';
@@ -15,8 +16,6 @@ import { useModelState } from "@/store/appliction/useModelState";
 import { useUniformState } from "@/store/appliction/useUniformState";
 import { useMenuStore } from '@/store/appStore/useMenuStore';
 import { useRoomOptions } from '@/components/left-menu/option/roomOptions/useRoomOptons';
-import { useOptions } from '@/components/right-menu/customiser-pages/RailsRightPage/useOptions';
-import { getDefaultPatinaForMilling } from '@/components/right-menu/customiser-pages/ColorRightPage/domain/fasadeOptions';
 import { useOptions } from '@/components/right-menu/customiser-pages/RailsRightPage/useOptions';
 import { getDefaultPatinaForMilling } from '@/components/right-menu/customiser-pages/ColorRightPage/domain/fasadeOptions';
 import { BuildersHelper } from '../BuildersHelper';
@@ -583,7 +582,7 @@ export class MeshEvents extends BuildersHelper {
 
             // Положение интегрированной ручки у каждого фасада своё, но оно должно быть
             // допустимо для фрезеровки: прежнее оставляем, иначе первое допустимое
-            fasadeProp.MILLING_TYPE = this.resolveHandleTypeForMilling(
+            fasadeProp.MILLING_TYPE = resolveHandleTypeForMilling(
                 nextMilling,
                 FASADE_POSITIONS[ndx]?.FASADE_TYPE,
                 fasadeProp.MILLING_TYPE,
@@ -615,24 +614,6 @@ export class MeshEvents extends BuildersHelper {
         setTimeout(() => {
             this.events.emit('A:GlobalParamsSelect');
         }, 10)
-    }
-
-    /**
-     * Положение интегрированной ручки, допустимое для фрезеровки и позиции фасада: прежнее,
-     * если оно ещё допустимо, иначе первое из допустимых. У фрезеровки без положений — null
-     */
-    private resolveHandleTypeForMilling(
-        milling: { fasade_type?: (number | null)[] } | null,
-        fasadeTypes: number[] | undefined,
-        currentType: number | null,
-    ) {
-        if (milling?.fasade_type?.[0] == null) return null;
-
-        const allowed = milling.fasade_type.filter(typeId => fasadeTypes?.includes(typeId));
-
-        if (allowed.length === 0) return null;
-
-        return allowed.includes(currentType) ? currentType : allowed[0];
     }
 
     //------------------
