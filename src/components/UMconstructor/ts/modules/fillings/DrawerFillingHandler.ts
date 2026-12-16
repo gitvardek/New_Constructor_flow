@@ -90,7 +90,7 @@ export default class DrawerFillingHandler {
         }
 
         const range = isUniversalDrawer(productGroupID, this.UNIVERSAL_DRAWER_IDS) && product.DROWER_FASADE_HEIGHT
-            ? product.DROWER_FASADE_HEIGHT[this.getUniversalDrawerSizes(product, grid).height]
+            ? product.DROWER_FASADE_HEIGHT[product.height ?? this.getUniversalDrawerSizes(product, grid).height]
             : undefined
         const minY = range ? range.min : product.MIN_FASADE_SIZE
         const maxY = range ? range.max : product.MAX_FASADE_SIZE

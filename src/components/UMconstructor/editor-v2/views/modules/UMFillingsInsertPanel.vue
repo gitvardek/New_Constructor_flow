@@ -31,7 +31,7 @@ const props = defineProps<{
 
 const policy = useEditorPolicy();
 
-const { isFillingWidthRestricted, isFillingHeightRestricted, isFillingBlocked } = useFillingInsertRules({
+const { isFillingWidthRestricted, isFillingHeightRestricted, blockingReason } = useFillingInsertRules({
   getEngine: () => props.UMconstructor,
   getModule: () => props.module,
 });
@@ -72,13 +72,7 @@ const visibleItems = (group: FillingGroup) => {
   return isSearch.value ? base.filter((item: any) => filteredItems.value.includes(item)) : base;
 };
 
-// Ширину проверяет сам isFillingBlocked: группам из FILLINGS_WIDTH_UNRESTRICTED_GROUPS
-// широкая область не мешает.
-const isDisabled = (group: FillingGroup, item: any) =>
-  isFillingBlocked(group.groupID, item);
-
 const addFilling = (group: FillingGroup, item: any) => {
-  if (isDisabled(group, item)) return;
   props.UMconstructor.FILLINGS.addFilling(item, group.groupID, props.module);
 };
 </script>
@@ -96,7 +90,7 @@ const addFilling = (group: FillingGroup, item: any) => {
         Ширина области больше {{ UM_PARAMS.FILLINGS_MAX_WIDTH }} мм: доступны только аксессуары
       </div>
       <div v-if="isFillingHeightRestricted" class="UM filling-width-warning">
-        Добавление недоступно: высота области меньше {{ UM_PARAMS.MIN_SECTION_TO_FILLINGS_HEIGHT }} мм
+        При высоте области менее {{ UM_PARAMS.MIN_SECTION_TO_FILLINGS_HEIGHT }} мм доступны только подходящие по размеру товары.
       </div>
 
       <p v-if="!fillings.length" class="UM no-select um-fillings-insert__hint">Для этого товара нет наполнения.</p>
@@ -121,7 +115,7 @@ const addFilling = (group: FillingGroup, item: any) => {
           <li v-for="(item, itemIndex) in visibleItems(group)" :key="itemIndex + (item.NAME || '')"
             class="um-fillings-insert__list-item">
             <ProductCard :name="item.NAME" :image="item.PREVIEW_PICTURE ? _URL + item.PREVIEW_PICTURE : null"
-              :disabled="isDisabled(group, item)" @click="addFilling(group, item)" />
+              :blocking-reason="blockingReason(group.groupID, item)" @click="addFilling(group, item)" />
           </li>
         </ul>
       </Accordion>

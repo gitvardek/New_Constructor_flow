@@ -1424,9 +1424,11 @@ class ShapeAdjuster extends Helpers {
             const mmToPixel = this.getPixelHeight(1)
             const totalMax = this.getMmHeight(maxY - minY - height)
             const bottomLimit = minY + (bounds.height - height)
-            for (let i = 0; i < totalMax; i += this.step) {
+            // При точном совпадении высот есть одна позиция.
+            const exactFit = Math.abs(totalMax) < 1e-6
+            for (let i = 0; i < totalMax || (i === 0 && exactFit); i += this.step) {
                 const pixel_i = i * mmToPixel
-                const y = this.convertToTen(minY + (bounds.height - height) - pixel_i);
+                const y = exactFit ? minY : this.convertToTen(bottomLimit - pixel_i);
 
                 shape.graphic.position.x = x;
                 shape.graphic.position.y = y;

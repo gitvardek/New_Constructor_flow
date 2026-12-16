@@ -46,7 +46,7 @@ const visibleItems = (fillingGroup: any, key: string | number) => {
 };
 
 // Ограничения вставки — общая логика с редактором v2.
-const { isFillingWidthRestricted, isFillingHeightRestricted, isFillingBlocked } = useFillingInsertRules({
+const { isFillingWidthRestricted, isFillingHeightRestricted, blockingReason } = useFillingInsertRules({
   getEngine: () => props.UMconstructor,
   getModule: () => props.module,
 });
@@ -72,7 +72,7 @@ const onAddFilling = (filling: any, groupID: number) => {
     </div>
 
     <div v-if="isFillingHeightRestricted" class="UM filling-width-warning">
-      Добавление недоступно: высота области меньше {{ UM_PARAMS.MIN_SECTION_TO_FILLINGS_HEIGHT }} мм
+      При высоте области менее {{ UM_PARAMS.MIN_SECTION_TO_FILLINGS_HEIGHT }} мм доступны только подходящие по размеру товары.
     </div>
     <div class="UM accordion-fillings_list" v-if="fillings">
       <div class="UM splitter-container--product-items" v-for="(fillingGroup, key) in fillings"
@@ -100,7 +100,7 @@ const onAddFilling = (filling: any, groupID: number) => {
               <li :class="['item-group-color']" v-for="(filling, itemKey) in visibleItems(fillingGroup, key)"
                 :key="itemKey + filling.NAME">
                 <ProductCard :name="filling.NAME" :image="_URL + filling.PREVIEW_PICTURE"
-                  :disabled="isFillingBlocked(fillingGroup.groupID, filling)"
+                  :blocking-reason="blockingReason(fillingGroup.groupID, filling)"
                   @click="onAddFilling(filling, fillingGroup.groupID)" />
               </li>
             </ul>

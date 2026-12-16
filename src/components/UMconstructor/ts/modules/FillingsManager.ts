@@ -13,6 +13,7 @@ import {
     isHiTechProfile as checkHiTechProfile,
     isBottomHiTechProfile as checkBottomHiTechProfile,
 } from "./fillings/FillingTypePredicates.ts";
+import { isLowArea, lowAreaOptions } from "./fillings/fillingHeight.ts";
 import FillingsCore from "./fillings/FillingsCore.ts";
 import DrawerFillingHandler from "./fillings/DrawerFillingHandler.ts";
 import ShelfFillingHandler from "./fillings/ShelfFillingHandler.ts";
@@ -170,14 +171,45 @@ export default class FillingsManager {
         return height - outerDrawer.fasade.manufacturerOffset - outerDrawer.height
     };
 
+    drawerZone(grid: GridModule) {
+        return {
+            moduleHeight: grid.height,
+            floor: (grid.horizont ?? 0) + 2,
+            ceiling: Math.min(this.scope.FASADES.EXTERNAL_FASADES.doorTop(grid), grid.height - 2),
+        }
+    }
+
+    checkLowArea(product, groupID: number, area, grid: GridModule, zone = this.drawerZone(grid)) {
+        const { floor, ceiling } = zone
+        const result = lowAreaOptions(product, groupID, area.height, ceiling - floor)
+        if (result.reason) return result
+
+        if (result.options[0].min !== undefined && area.position) {
+            // Отсчёт от дна. Фасад опущен относительно ящика на смещение производителя.
+            const { manufacturerOffset } = this.drawers.getDrawerFasadeDimensions(product, groupID, grid)
+            const bottom = area.position.y - (grid.noBottom ? grid.moduleThickness : 0)
+            const first = Math.max(bottom, floor + manufacturerOffset)
+            const options = result.options.filter(({ height, min }) =>
+                first + height <= bottom + area.height && first - manufacturerOffset + min <= ceiling)
+            return options.length ? { options } : { options, reason: "Ящик с фасадом не помещается с учётом монтажного смещения" }
+        }
+
+        const type = classifyFillingType(product.NAME?.toLowerCase() ?? "", groupID, this.FILLING_TYPES)
+        if (type === "shelf" && grid.moduleThickness > area.height) {
+            return { options: [], reason: "Толщина полки больше высоты области" }
+        }
+        return result
+    }
+
     addFilling(
         _product: any,
         productGroupID: number,
         grid: GridModule = this.scope.UM_STORE.getUMGrid(),
     ) {
 
-        // console.log(_product, '_product')
+        console.log(_product, '_product')
 
+        productGroupID = Number(productGroupID)
         if (!this.drawers.validateUniversalDrawerDepth(_product, productGroupID, grid)) {
             return;
         }
@@ -189,7 +221,7 @@ export default class FillingsManager {
         const isBottomHiTechProfile = checkBottomHiTechProfile(isHiTechProfile, product, this.scope.APP)
         const PROPS = this.scope.UM_STORE.getUMData();
 
-        let name = product.NAME?.toLowerCase()
+        let name = product.NAME?.toLowerCase() ?? ""
         let _type = classifyFillingType(name, productGroupID, this.FILLING_TYPES)
 
         const isVerticalItem = _type === "vertical_shelf"
@@ -205,11 +237,6 @@ export default class FillingsManager {
             return;
         }
 
-        if (this.INNER_DRAWER_IDS.includes(productGroupID) && grid.productID !== UM_PARAMS.RASPASHNOY_ID) {
-            this.drawers.addInnerDrawer(product, productGroupID, grid, sec, cell, row, extra, _type)
-            return
-        }
-
         const currentCell = currentSection.cells?.[cell];
         const currentRow = currentCell?.cellsRows?.[row];
         const currentExtra = currentRow?.extras?.[extra];
@@ -223,9 +250,19 @@ export default class FillingsManager {
             return;
         }
 
-        if (!isRestrictionException && currentModuleSegment.height <= UM_PARAMS.MIN_SECTION_TO_FILLINGS_HEIGHT) {
-            this.scope.callAlert("error", `Нельзя добавить наполнение: высота области (${currentModuleSegment.height} мм) менее ${UM_PARAMS.MIN_SECTION_TO_FILLINGS_HEIGHT} мм`)
-            return;
+        const lowArea = !isRestrictionException && isLowArea(currentModuleSegment.height)
+            ? this.checkLowArea(product, productGroupID, currentModuleSegment, grid)
+            : undefined
+        if (lowArea?.reason) {
+            this.scope.callAlert("error", lowArea.reason)
+            return
+        }
+        if (lowArea) product.height = lowArea.options[0].height
+        const hasFasade = !!product.MIN_FASADE_SIZE || (lowArea?.options[0].min !== undefined)
+
+        if (this.INNER_DRAWER_IDS.includes(productGroupID) && grid.productID !== UM_PARAMS.RASPASHNOY_ID) {
+            this.drawers.addInnerDrawer(product, productGroupID, grid, sec, cell, row, extra, _type)
+            return
         }
 
         if (row === null && cell === null && sec === null && extra === null) {
@@ -233,7 +270,7 @@ export default class FillingsManager {
             return;
         }
 
-        if (product.MIN_FASADE_SIZE) {
+        if (hasFasade) {
             if (row || extra) {
                 this.scope.callAlert("error", "Нельзя установить ящик с фасадом в вертикальный разделитель!")
                 return;
@@ -254,7 +291,7 @@ export default class FillingsManager {
         this.shelves.normalizeDimensions(product, _type, grid)
 
         // Высота универсального ящика не приходит в product.height, а выбирается из DROWER_FASADE_HEIGHT
-        if (UM_DRAWERS_IDS.UNIVERSAL.includes(productGroupID)) {
+        if (!lowArea && UM_DRAWERS_IDS.UNIVERSAL.includes(productGroupID)) {
             const { height: universalHeight } = this.drawers.getUniversalDrawerSizes(product, grid)
             if (universalHeight !== undefined) {
                 product.height = universalHeight
@@ -273,19 +310,28 @@ export default class FillingsManager {
             return;
         }
 
-        const checkDrawerFasade = product.MIN_FASADE_SIZE && (
+        const checkDrawerFasade = hasFasade && (
             this.OUTER_DRAWER_IDS.includes(productGroupID) || UM_DRAWERS_IDS.UNIVERSAL.includes(productGroupID)
         )
-        const drawerFasade = checkDrawerFasade ? {
-            ...this.drawers.getDrawerFasadeDimensions(product, productGroupID, grid),
-            moduleHeight: grid.height,
-            floor: (grid.horizont ?? 0) + 2,
-            ceiling: Math.min(this.scope.FASADES.EXTERNAL_FASADES.doorTop(grid), grid.height - 2),
-        } : undefined
-        const startFillingData = this.createFillingDataToCheck(
-            product, currentModuleSegment, grid, isVerticalItem, !!product.MIN_FASADE_SIZE, drawerFasade,
-        );
-
+        // Пробуем варианты от низкого к высокому с учётом смещения фасада и коллизий.
+        const variants = lowArea && checkDrawerFasade ? lowArea.options : [null]
+        let drawerFasade
+        let startFillingData
+        for (const variant of variants) {
+            if (variant) {
+                product.height = variant.height
+                product.MIN_FASADE_SIZE = variant.min
+                product.MAX_FASADE_SIZE = variant.max
+            }
+            drawerFasade = checkDrawerFasade ? {
+                ...this.drawers.getDrawerFasadeDimensions(product, productGroupID, grid),
+                ...this.drawerZone(grid),
+            } : undefined
+            startFillingData = this.createFillingDataToCheck(
+                product, currentModuleSegment, grid, isVerticalItem, hasFasade, drawerFasade,
+            )
+            if (startFillingData) break
+        }
 
         if (!startFillingData) {
             const message = drawerFasade
@@ -339,13 +385,8 @@ export default class FillingsManager {
         };
 
 
-        // Запись высоты универсального ящика в объект
         if (UM_DRAWERS_IDS.UNIVERSAL.includes(productGroupID)) {
-            const { height: universalHeight, depth: universalDepth } = this.drawers.getUniversalDrawerSizes(product, grid)
-            if (universalHeight !== undefined) {
-                fillingObject.height = universalHeight;
-                fillingObject.size.y = universalHeight;
-            }
+            const universalDepth = this.drawers.getUniversalDepthOptions(product, grid)[0]
             if (universalDepth !== undefined) {
                 fillingObject.depth = universalDepth;
                 fillingObject.size.z = universalDepth;
@@ -357,7 +398,7 @@ export default class FillingsManager {
         } else
             currentFillingsArray.push(fillingObject);
 
-        if (product.MIN_FASADE_SIZE) {
+        if (hasFasade) {
             this.drawers.attachFasade(fillingObject, product, productGroupID, sec, cell, row, currentSection, grid, startFillingData, drawerFasade?.ceiling)
         }
 

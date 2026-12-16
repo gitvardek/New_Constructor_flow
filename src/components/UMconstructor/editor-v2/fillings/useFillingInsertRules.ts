@@ -1,6 +1,7 @@
 // Можно ли вставить наполнение в выбранную область ("module"-выбор стора):
 // слишком широкая или низкая область, универсальный ящик при тонких стенках.
 // Общая логика "Вставки" обычного УМ (FillingsInsertPanel) и редактора v2.
+import { isLowArea } from "../../ts/modules/fillings/fillingHeight.ts";
 import { computed } from "vue";
 import {
     FILLINGS_RESTRICTION_EXCEPTIONS,
@@ -26,27 +27,30 @@ export const useFillingInsertRules = ({ getEngine, getModule }: UseFillingInsert
 
     const isFillingWidthRestricted = computed(() => (selectedArea.value?.width ?? 0) > UM_PARAMS.FILLINGS_MAX_WIDTH);
 
-    const isFillingHeightRestricted = computed(
-        () => (selectedArea.value?.height ?? 0) <= UM_PARAMS.MIN_SECTION_TO_FILLINGS_HEIGHT,
-    );
+    const isFillingHeightRestricted = computed(() => !!selectedArea.value && isLowArea(selectedArea.value.height));
 
+    const drawerZone = computed(() => getEngine().FILLINGS.drawerZone(getModule()));
 
+    const blockingReason = (groupID: string | number, filling: any): string => {
+        if (FILLINGS_RESTRICTION_EXCEPTIONS.includes(+filling?.ID)) return "";
+        if (!selectedArea.value) return "Выберите область";
+        if (isFillingWidthRestricted.value && !isWidthUnrestrictedGroup(groupID)) {
+            return `Ширина области больше ${UM_PARAMS.FILLINGS_MAX_WIDTH} мм`;
+        }
 
-    // Универсальный ящик — только при стенках не тоньше 18 мм.
-    const isUniversalDrawerBlocked = (filling: any) => !getEngine()?.FILLINGS.drawers.isUniversalDrawerAllowed(getModule(), filling);
-
-    const isFillingBlocked = (groupID: string | number, filling?: any) => {
-        if (FILLINGS_RESTRICTION_EXCEPTIONS.includes(+filling?.ID)) return false;
-
-        return (isFillingWidthRestricted.value && !isWidthUnrestrictedGroup(groupID)) ||
-            isFillingHeightRestricted.value ||
-            (UM_DRAWERS_IDS.UNIVERSAL.includes(+groupID) && isUniversalDrawerBlocked(filling));
+        const manager = getEngine().FILLINGS;
+        const grid = getModule();
+        if (UM_DRAWERS_IDS.UNIVERSAL.includes(+groupID) && !manager.drawers.isUniversalDrawerAllowed(grid, filling)) {
+            return `Нужны стенки толщиной ${manager.drawers.getUniversalDrawerThickness(filling)} мм`;
+        }
+        if (!isFillingHeightRestricted.value) return "";
+        return manager.checkLowArea(filling, +groupID, selectedArea.value, grid, drawerZone.value).reason ?? "";
     };
 
     return {
         selectedArea,
         isFillingWidthRestricted,
         isFillingHeightRestricted,
-        isFillingBlocked,
+        blockingReason,
     };
 };

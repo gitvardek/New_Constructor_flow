@@ -8,6 +8,7 @@
 // разъехавшимся телам ящиков и наслаивается сам на себя.
 //@ts-nocheck
 
+import { isLowArea, validHeight } from "./fillings/fillingHeight.ts";
 import type UMconstructorClass from "@/components/UMconstructor/ts/UMconstructorClass.ts";
 import {
     FillingObject,
@@ -231,16 +232,13 @@ export default class ResizeRefitManager {
 
     // --- Высота области ---
 
-    // Область стала мала — наполнение в ней не держится: ниже минимума под
-    // наполнение снимаем всё, иначе только то, что не влезает по высоте.
-    // Ширину чистит FillingsCore.cleanupOversizedFillings там же, в reset().
+    // Проверяем фактическую высоту установленного корпуса. Фасады проверяет restackOuterDrawers.
     private dropUnfitFillings(grid: GridModule): void {
-        const { MIN_SECTION_TO_FILLINGS_HEIGHT } = UM_PARAMS
         const messages = new Set<string>()
 
         this.segments(grid).forEach((ref) => {
             const { segment } = ref
-            const tooLow = segment.height <= MIN_SECTION_TO_FILLINGS_HEIGHT
+            const tooLow = isLowArea(segment.height)
 
             for (let index = segment.fillings.length - 1; index >= 0; index--) {
                 const filling = segment.fillings[index]
@@ -249,8 +247,8 @@ export default class ResizeRefitManager {
                     continue
                 }
 
-                if (tooLow) {
-                    messages.add(`«${filling.name}» снято: высота области ${segment.height} мм меньше ${MIN_SECTION_TO_FILLINGS_HEIGHT} мм`)
+                if (tooLow && !validHeight(filling.height)) {
+                    messages.add(`«${filling.name}» снято: не указана корректная высота`)
                     this.drop(ref, index, grid)
                     continue
                 }

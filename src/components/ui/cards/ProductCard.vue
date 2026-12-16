@@ -9,24 +9,26 @@ interface IProps {
   name: string;
   image?: string | null;
   disabled?: boolean;
+  blockingReason?: string;
 }
 
-defineProps<IProps>();
+const props = defineProps<IProps>();
 
 const emit = defineEmits<{
   (e: "click"): void;
 }>();
 
 const onClick = () => {
-  emit("click");
+  if (!props.blockingReason) emit("click");
 };
 </script>
 
 <template>
-  <div class="product-card" :class="{ 'product-card--disabled': disabled }" @click="onClick">
+  <div class="product-card" :class="{ 'product-card--disabled': disabled || blockingReason }" @click="onClick">
     <img v-if="image" class="product-card__img" :src="image" alt="" />
     <div v-else class="product-card__img product-card__img--empty"></div>
     <p class="product-card__name">{{ name }}</p>
+    <p v-if="blockingReason" class="product-card__reason">{{ blockingReason }}</p>
   </div>
 </template>
 
@@ -41,8 +43,11 @@ const onClick = () => {
   cursor: pointer;
 
   &--disabled {
-    opacity: 0.4;
     cursor: not-allowed;
+
+    .product-card__img, .product-card__name {
+      opacity: 0.4;
+    }
   }
 
   &__img {
@@ -53,6 +58,12 @@ const onClick = () => {
       border-radius: 8px;
       background: rgba(0, 0, 0, 0.05);
     }
+  }
+
+  &__reason {
+    margin: 0;
+    font-size: 1.1rem;
+    text-align: center;
   }
 
   &__name {
