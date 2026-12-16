@@ -72,17 +72,7 @@ export const useFasadeHandles = (getFasadeNdx: () => number, getProductData: () 
     const applyMillingHandles = (milling) => {
         const fasadeProps = getFasadeProps();
 
-        if (!milling.fasade_type || milling.fasade_type[0] === null) {
-            resetMillingHandles();
-            return;
-        }
-
         const typeList = getIntegratedHandleControllerData(milling, getFasadeNdx(), "milling");
-
-        if (!typeList) {
-            console.warn('typeList is undefined or null');
-            return;
-        }
 
         if (typeList.length > 0) {
             isFasadeHandleExist.value = true;
@@ -105,7 +95,7 @@ export const useFasadeHandles = (getFasadeNdx: () => number, getProductData: () 
 
         if (MILLING_TYPE && MILLING) {
             fasadeHandleList.value = getIntegratedHandleControllerData(_APP.MILLING[MILLING], fasadeNdx, "milling");
-            isFasadeHandleExist.value = true;
+            isFasadeHandleExist.value = fasadeHandleList.value.length > 0;
         }
     };
 

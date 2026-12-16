@@ -390,7 +390,7 @@ export class FasadeBuilder {
                     : milling != null && millingList.some(item => item.ID == milling) ? milling : firstValueMilling.ID;
                 fasadeData.MILLING_TYPE = resolveHandleTypeForMilling(
                     this._MILLING[fasadeData.MILLING],
-                    FASADE_POSITIONS[key].FASADE_TYPE,
+                    CONFIG, key, this.modelState._FASADE_TYPE,
                     fasadeData.MILLING_TYPE,
                 );
                 const selectedPatina = this.getSelectedPatina(fasadeData)
@@ -548,13 +548,11 @@ export class FasadeBuilder {
             fasadeData.MILLING = fasadeData.MILLING
                 ? fasadeData.MILLING
                 : firstValueMilling.ID ? firstValueMilling.ID : milling;
-            if (!fasadeData.MILLING_TYPE) {
-                fasadeData.MILLING_TYPE = resolveHandleTypeForMilling(
-                    this._MILLING[fasadeData.MILLING],
-                    FASADE_POSITIONS[fasadeNdx].FASADE_TYPE,
-                    null,
-                );
-            }
+            fasadeData.MILLING_TYPE = resolveHandleTypeForMilling(
+                this._MILLING[fasadeData.MILLING],
+                CONFIG, fasadeNdx, this.modelState._FASADE_TYPE,
+                fasadeData.MILLING_TYPE,
+            );
             const selectedPatina = this.getSelectedPatina(fasadeData)
 
             if (this._MILLING[fasadeData.MILLING]?.PATINAOFF == 1) {
@@ -568,6 +566,7 @@ export class FasadeBuilder {
             }
         } else if (!fasadeData.SHOW || !firstValueMilling) {
             fasadeData.MILLING = null;
+            fasadeData.MILLING_TYPE = null;
             fasadeData.PATINA = null;
         }
 
