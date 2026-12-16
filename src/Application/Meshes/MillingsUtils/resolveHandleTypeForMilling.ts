@@ -11,6 +11,8 @@ export function getMillingHandleTypeIds(
     index: number,
     catalog: Readonly<Record<number, unknown>>,
 ): number[] {
+     console.log('ТЕСТ ПММ')
+
     const millingTypes = milling?.fasade_type;
     const fasadeTypes = config.FASADE_POSITIONS?.[index]?.FASADE_TYPE ?? config.FASADE_TYPE;
     if (!Array.isArray(millingTypes) || millingTypes[0] == null || !Array.isArray(fasadeTypes)) return [];
