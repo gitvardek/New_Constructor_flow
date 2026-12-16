@@ -1,6 +1,7 @@
 //@ts-nocheck
 
 import { useEventBus } from "@/store/appliction/useEventBus";
+import { getMillingHandleTypeIds } from "@/Application/Meshes/MillingsUtils/resolveHandleTypeForMilling";
 import { useModelState } from "@/store/appliction/useModelState";
 import { useUMEditorModel } from "@/components/UMconstructor/ts/umEngineContext.ts";
 import { MILLING_HANDLE_KEYS, additionalMillingKeys } from "@/Application/F-millings";
@@ -67,22 +68,16 @@ const useHandlesAction = () => {
     ) => {
         const model = getCurrentModel();
         const CONFIG = (model?.userData?.PROPS?.CONFIG ?? {}) as TConfig;
-        const { FASADE_POSITIONS, FASADE_PROPS } = CONFIG;
-        if (!FASADE_POSITIONS || !FASADE_PROPS) {
-            return [];
-        }
-        
-        const fasadeProps = curFasadeProps ?? FASADE_PROPS[fasadeNdx]
-        const fType = FASADE_POSITIONS[fasadeNdx]?.FASADE_TYPE ?? CONFIG.FASADE_TYPE
-
-        if (!fasadeProps || !fType) {
-            return [];
-        }
+        const fasadeProps = curFasadeProps ?? CONFIG.FASADE_PROPS?.[fasadeNdx]
+        if (!fasadeProps) return [];
 
         const curMillinType = fasadeProps.MILLING_TYPE ?? null
         const curType = fasadeProps.TYPE ?? null
 
-        const typeList = getDataType(data, fType)
+        const catalog = modelState._FASADE_TYPE
+        const typeList = Array.isArray(data)
+            ? data
+            : getMillingHandleTypeIds(data, CONFIG, fasadeNdx, catalog).map(id => catalog[id])
         let id: number | null;
         if (type === "integrate") {
             id = getTypeId(curType);
@@ -121,24 +116,6 @@ const useHandlesAction = () => {
         if (type === "integrate") eventBus.emit('A:ChangeShowcase', { data: currentAlum, fasadeNdx, action: action })
 
     }
-
-    const getDataType = (data: TMillingListItem | number[], fType: number[]) => {
-        let prepare = []
-        let result = []
-
-        if ('fasade_type' in data) {
-            prepare = data.fasade_type.filter(el => {
-                return fType.includes(el)
-            })
-            result = prepare
-                .map((item) => modelState._FASADE_TYPE[item])
-                .filter(Boolean);
-
-            return result;
-        }
-
-        return data
-    };
 
     return { getControllerData, getIntegratedHandleControllerData, setIntegratedHandleAction }
 

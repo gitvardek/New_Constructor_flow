@@ -481,10 +481,9 @@ export class MeshEvents extends BuildersHelper {
                             if (palitte) {
                                 await this.changePaletteColor({ data: palitte, fasadeNdx, mesh: el });
                             }
-                            const fType = FASADE_POSITIONS[fasadeNdx].FASADE_TYPE;
-                            const millingType = nextMilling?.fasade_type?.[0] != null
-                                ? nextMilling.fasade_type.filter(typeId => fType?.includes(typeId))[0] ?? null
-                                : null;
+                            const millingType = resolveHandleTypeForMilling(
+                                nextMilling, CONFIG, fasadeNdx, this.modelState._FASADE_TYPE,
+                            );
 
                             fasadeProp.MILLING_TYPE = millingType;
 
@@ -584,7 +583,7 @@ export class MeshEvents extends BuildersHelper {
             // допустимо для фрезеровки: прежнее оставляем, иначе первое допустимое
             fasadeProp.MILLING_TYPE = resolveHandleTypeForMilling(
                 nextMilling,
-                FASADE_POSITIONS[ndx]?.FASADE_TYPE,
+                CONFIG, ndx, this.modelState._FASADE_TYPE,
                 fasadeProp.MILLING_TYPE,
             );
 
@@ -815,21 +814,18 @@ export class MeshEvents extends BuildersHelper {
         if (Array.isArray(elementsList) && elementsList.length > 0) {
             await Promise.all(
                 elementsList.map(async (el) => {
-                    const { FASADE } = el.userData.PROPS
-                    const { FASADE_POSITIONS, PRODUCT_SHOWCASE, FASADE_PROPS } = el.userData.PROPS.CONFIG
+                    const { FASADE, CONFIG } = el.userData.PROPS
+                    const { PRODUCT_SHOWCASE, FASADE_PROPS } = CONFIG
                     if (PRODUCT_SHOWCASE) return
 
                     if (FASADE.length > 0) {
                         await Promise.all(
                             FASADE.map(async (_fasade, fasadeNdx) => {
-                                let action = null
-
-                                if (data.fasade_type && data.fasade_type[0] !== null) {
-                                    const fType = FASADE_POSITIONS[fasadeNdx].FASADE_TYPE
-                                    const prepare = data.fasade_type.filter(el => fType?.includes(el))
-                                    action = this.modelState.getCurrentMillingActionMap(prepare[0], data.ID) ?? null
-                                    FASADE_PROPS[fasadeNdx].MILLING_TYPE = prepare[0] ?? null
-                                }
+                                const millingType = resolveHandleTypeForMilling(
+                                    data, CONFIG, fasadeNdx, this.modelState._FASADE_TYPE,
+                                )
+                                FASADE_PROPS[fasadeNdx].MILLING_TYPE = millingType
+                                const action = this.modelState.getCurrentMillingActionMap(millingType, data.ID) ?? null
                                 FASADE_PROPS[fasadeNdx].PATINA = 475428
 
                                 await this.catchChangeMilling({ data: data.ID, fasadeNdx, action, mesh: el });
