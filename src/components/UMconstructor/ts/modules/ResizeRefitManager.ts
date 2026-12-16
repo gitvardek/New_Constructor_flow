@@ -8,7 +8,7 @@
 // разъехавшимся телам ящиков и наслаивается сам на себя.
 //@ts-nocheck
 
-import { isLowArea, validHeight } from "./fillings/fillingHeight.ts";
+import { isLowArea, validHeight } from "./fillings/FillingHeight.ts";
 import type UMconstructorClass from "@/components/UMconstructor/ts/UMconstructorClass.ts";
 import {
     FillingObject,

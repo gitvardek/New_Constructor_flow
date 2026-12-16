@@ -124,7 +124,7 @@ onMounted(() => {
       <Tooltip v-else v-for="(id, index) in filteredMaterialList" :key="index" :position="top" :theme="'dark'">
         <template #trigger>
           <li>
-            <div class="material-config_item" @click="changeFasadeTexture(_FASADE[id])">
+            <div class="material-config_item" :class="{ active: id === selectedId }" @click="changeFasadeTexture(_FASADE[id])">
               <img class="material-config_item__img" :src="_URL + _FASADE[id].PREVIEW_PICTURE" alt="" />
 
             </div>

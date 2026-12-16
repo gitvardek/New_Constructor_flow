@@ -27,7 +27,8 @@ const getCurrentModel = useUMEditorModel();
 
 const getCurrentColor = () => {
   const { CONFIG } = getCurrentModel().userData.PROPS;
-  return props.type === "backwall" ? CONFIG.BACKWALL?.COLOR : CONFIG.MODULE_COLOR;
+  const color = props.type === "backwall" ? CONFIG.BACKWALL?.COLOR : CONFIG.MODULE_COLOR;
+  return color === false ? null : color;
 };
 interface IProps {
   materialList: [];
@@ -92,6 +93,7 @@ onMounted(() => {
 });
 
 const changeModuleTexture = (data: any) => {
+  selectedSurfaceID.value = data.ID;
   currentSurfaceData.value = {
     name: data.NAME,
     imgSrc: data.DETAIL_PICTURE,
@@ -106,6 +108,7 @@ const changeModuleTexture = (data: any) => {
 
 const deleteSelectedOptions = (type: string) => {
   if (type === "backwall" && is2Dconstructor.value) {
+    selectedSurfaceID.value = null;
     currentSurfaceData.value = {
       name: "",
       imgSrc: "",
@@ -121,6 +124,7 @@ const deleteSelectedOptions = (type: string) => {
       return;
     }
 
+    selectedSurfaceID.value = fallback.ID;
     currentSurfaceData.value = {
       name: fallback.NAME,
       imgSrc: fallback.PREVIEW_PICTURE,
@@ -151,7 +155,7 @@ watch(() => props.type, () => {
       /> -->
     </div>
     <SurfaceRedactor :materialList="props.materialList" :type="'module'" @select="changeModuleTexture"
-      v-if="!isNisha" />
+      v-if="!isNisha" :selected-id="selectedSurfaceID" />
     <MaterialSelector :materials="props.materialList" @select="changeModuleTexture" v-if="isNisha" />
   </div>
 
@@ -167,7 +171,7 @@ watch(() => props.type, () => {
     </div>
 
     <SurfaceRedactor v-if="props.type === 'surface' || props.type === 'backwall'" :materialList="props.materialList"
-      :type="'module'" @select="changeModuleTexture" />
+      :type="'module'" :selected-id="selectedSurfaceID" @select="changeModuleTexture" />
 
     <MaterialSelector v-else :materials="props.materialList" @select="changeModuleTexture" />
   </div>

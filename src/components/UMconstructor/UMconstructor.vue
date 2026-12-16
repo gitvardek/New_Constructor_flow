@@ -191,6 +191,7 @@ const saveConfigCash = (PROPS, skipGrid = false) => {
 
 const openUMRedactor = () => {
   const { PROPS } = props.product.userData
+  UMstore.setUMData(PROPS)
   saveConfigCash(PROPS)
   navigation.reset()
   navigation.setRootTitle(PROPS.NAME)
@@ -198,6 +199,8 @@ const openUMRedactor = () => {
 };
 
 const closeUMRedactor = () => {
+  if (!isUMModalOpen.value) return;
+
   if (!gridUMSaved.value) {
     // Гардеробная система (временно, черновик) — писать обратно нужно в тот
     // же ключ, из которого сетка была прочитана (см. WardrobeSystem.ts).
@@ -208,7 +211,6 @@ const closeUMRedactor = () => {
 
   // Вложенные уровни закрываются без проверок: вместе с окном откатывается всё.
   navigation.reset()
-  universalModuleData.value = false;
   isUMModalOpen.value = false;
   gridUMSaved.value = false;
 
@@ -237,7 +239,7 @@ defineExpose({
         <MainView v-if="isUMModalOpen && !isWardrobeProduct" ref="universalModule2DConstructor"
           :productData="universalModuleData.PROPS" :canvasHeight="universalModuleData.canvasHeight"
           :canvasWidth="universalModuleData.canvasWidth" :verdekConstructor="verdekConstructor"
-          @close-modal="closeUMRedactor">
+          @close-modal="onModalClose">
           <template #save>
             <button class="no-select actions-btn actions-btn--footer" :disabled="UMstore.pendingOperations > 0"
               @click="saveUMData">
@@ -264,7 +266,7 @@ defineExpose({
           ref="universalModule2DConstructor" :active="navigation.depth.value === 1"
           :productData="universalModuleData.PROPS" :canvasHeight="universalModuleData.canvasHeight"
           :canvasWidth="universalModuleData.canvasWidth" :verdekConstructor="verdekConstructor"
-          @close-modal="closeUMRedactor">
+          @close-modal="onModalClose">
           <template #save>
             <button class="no-select actions-btn actions-btn--footer" :disabled="UMstore.pendingOperations > 0"
               @click="saveUMData">
@@ -301,7 +303,7 @@ defineExpose({
       </div>
     </template>
     <template #modalOpen="{ onModalOpen }">
-      <button class="no-select cut-btn" @click="onModalOpen">
+      <button class="no-select cut-btn" @click="onModalOpen" title="Редактор УМ">
         <img class="cut-icon" src="/icons/cut.svg" alt="" />
       </button>
     </template>
@@ -372,7 +374,7 @@ defineExpose({
     cursor: pointer;
     transition: 0.05s;
     pointer-events: auto;
-    transform: translate(65px, -30px);
+    transform: translate(30px, -216px);
   }
 
   &-icon {

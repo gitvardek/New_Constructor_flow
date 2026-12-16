@@ -913,14 +913,6 @@ watch(
       <div class="controller-left">
         <img class="left-line" src="@/assets/svg/right-menu/left-line.svg" />
         <ControllerButton v-if="Object.keys(CutData).length == 0 && !universalModuleData" />
-        <!-- <ControllerButton
-          v-if="
-            Object.keys(CutData).length == 0 &&
-            modelState.getCurrentModel?.name != 'MODEL' &&
-            !universalModuleData
-          "
-        /> -->
-        <!--   v-if="Object.keys(CutData).length == 0 && !universalModuleData" /> -->
         <ContentControllerButton @click="duplicateProduct" v-if="Object.keys(CutData).length == 0" />
         <DeleteControllerButton v-if="Object.keys(CutData).length == 0" @click="removeModel(null)" />
         <!-- Пресеты — только у товаров с сеткой УМ/гардеробной (universalModuleData). -->

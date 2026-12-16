@@ -13,7 +13,7 @@ import {
     isHiTechProfile as checkHiTechProfile,
     isBottomHiTechProfile as checkBottomHiTechProfile,
 } from "./fillings/FillingTypePredicates.ts";
-import { isLowArea, lowAreaOptions } from "./fillings/fillingHeight.ts";
+import { isLowArea, lowAreaOptions } from "./fillings/FillingHeight.ts";
 import FillingsCore from "./fillings/FillingsCore.ts";
 import DrawerFillingHandler from "./fillings/DrawerFillingHandler.ts";
 import ShelfFillingHandler from "./fillings/ShelfFillingHandler.ts";

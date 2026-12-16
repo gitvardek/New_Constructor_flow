@@ -1,7 +1,7 @@
 // Можно ли вставить наполнение в выбранную область ("module"-выбор стора):
 // слишком широкая или низкая область, универсальный ящик при тонких стенках.
 // Общая логика "Вставки" обычного УМ (FillingsInsertPanel) и редактора v2.
-import { isLowArea } from "../../ts/modules/fillings/fillingHeight.ts";
+import { isLowArea } from "../../ts/modules/fillings/FillingHeight.ts";
 import { computed } from "vue";
 import {
     FILLINGS_RESTRICTION_EXCEPTIONS,
