@@ -29,8 +29,22 @@ watch(projectId, () => { open.value = false })
   </Teleport>
 </template>
 
-<style scoped>
-.comments-button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; }
-.comments-button:disabled { opacity: .45; pointer-events: none; }
-.comments-button[aria-expanded="true"] { background: #235d82; color: white; }
+<style lang="scss" scoped>
+.comments-button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+
+  &:disabled {
+    opacity: .45;
+    pointer-events: none;
+  }
+
+  &[aria-expanded="true"] {
+    background: #235d82;
+    color: white;
+  }
+}
 </style>

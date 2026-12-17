@@ -8,7 +8,7 @@ import { useQuickActionsToolbar, type ActionKey } from "@/features/quickActions/
 import { useHotkeys } from "../composables/useHotkeys";
 import { closables } from "../runtime";
 import { useHotkeysStore } from "../useHotkeysStore";
-import { hasOpenNativeDialog } from "../guards";
+import { hasOpenNativeDialog, isTypingTarget } from "../guards";
 import { ESC_LOCKED_POPUPS, HOTKEY_IDS } from "../registry/hotkeys.config";
 
 export const useHotkeyCommands = () => {
@@ -47,7 +47,9 @@ export const useHotkeyCommands = () => {
         },
         {
             id: HOTKEY_IDS.UI_CLOSE_TOP,
-            handler: () => {
+            allowInInput: true,
+            handler: ({ event }) => {
+                if (isTypingTarget(event.target) && !closables.getTop()?.allowInInput?.(event.target)) return false;
                 // Панели меню знают только свою кнопку закрытия, поэтому
                 // закрывашки регистрируют они сами (useClosable)
                 if (!closables.closeTop()) return false;

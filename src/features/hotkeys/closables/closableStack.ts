@@ -14,6 +14,8 @@ export interface TClosable {
     priority: number;
     /** Открыт ли слой прямо сейчас. */
     isOpen: () => boolean;
+    /** Разрешает закрытие по Esc при вводе в указанном поле панели. */
+    allowInInput?: (target: EventTarget | null) => boolean;
     /** Ровно та же команда, что у кнопки закрытия этого слоя. */
     close: () => void;
 }
@@ -25,6 +27,7 @@ export interface TClosable {
  * сама, стеку о ней знать не нужно.
  */
 export const CLOSE_PRIORITY = {
+    COMMENTS: 300,
     /** Правое меню — кастомайзер выбранного товара. */
     RIGHT_MENU: 200,
     /** Окно внутри панели левого меню: гаснет раньше самой панели. */
