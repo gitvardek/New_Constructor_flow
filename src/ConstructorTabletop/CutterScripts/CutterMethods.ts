@@ -1159,6 +1159,19 @@ class Section extends Helpers {
     const W = this.width;
     const H = this.height;
 
+    // Длина касательной от точки сопряжения до контрольной точки четверти окружности, в долях радиуса.
+    const KAPPA = 4 * (Math.SQRT2 - 1) / 3;
+    const roundedTo = (cornerX: number, cornerY: number, endX: number, endY: number) => {
+      path.getLastPoint(edgeStart);
+      path.bezierCurveTo(
+        edgeStart.x + KAPPA * (cornerX - edgeStart.x),
+        edgeStart.y + KAPPA * (cornerY - edgeStart.y),
+        endX + KAPPA * (cornerX - endX),
+        endY + KAPPA * (cornerY - endY),
+        endX, endY
+      );
+    };
+
     const cornerDefs = [
       // верхний левый (start)
       {
@@ -1166,8 +1179,7 @@ class Section extends Helpers {
         fn: () => {
           if (topLeft.type === 'rounded') {
             path.moveTo(x, y + tl_radius);
-            path.lineTo(x, y + tl_radius);
-            path.quadraticCurveTo(x, y, x + tl_radius, y);
+            roundedTo(x, y, x + tl_radius, y);
           } else if (topLeft.type === 'corner') {
             path.moveTo(x, y + tl_cornerY);
             path.lineTo(x + tl_cornerX, y);
@@ -1187,7 +1199,7 @@ class Section extends Helpers {
         fn: () => {
           if (topRight.type === 'rounded') {
             edgeTo('back_z', x + W - tr_radius, y);
-            path.quadraticCurveTo(x + W, y, x + W, y + tr_radius);
+            roundedTo(x + W, y, x + W, y + tr_radius);
           } else if (topRight.type === 'corner') {
             edgeTo('back_z', x + W - tr_cornerX, y);
             path.lineTo(x + W, y + tr_cornerY);
@@ -1206,8 +1218,7 @@ class Section extends Helpers {
         fn: () => {
           if (bottomRight.type === 'rounded') {
             edgeTo('right_z', x + W, y + H - br_radius);
-            path.lineTo(x + W, y + H - br_radius);
-            path.quadraticCurveTo(x + W, y + H, x + W - br_radius, y + H);
+            roundedTo(x + W, y + H, x + W - br_radius, y + H);
           } else if (bottomRight.type === 'corner') {
             edgeTo('right_z', x + W, y + H - br_cornerY);
             path.lineTo(x + W - br_cornerX, y + H);
@@ -1227,8 +1238,7 @@ class Section extends Helpers {
         fn: () => {
           if (bottomLeft.type === 'rounded') {
             edgeTo('front_z', x + bl_radius, y + H);
-            path.lineTo(x + bl_radius, y + H);
-            path.quadraticCurveTo(x, y + H, x, y + H - bl_radius);
+            roundedTo(x, y + H, x, y + H - bl_radius);
           } else if (bottomLeft.type === 'corner') {
             edgeTo('front_z', x + bl_cornerX, y + H);
             path.lineTo(x, y + H - bl_cornerY);
