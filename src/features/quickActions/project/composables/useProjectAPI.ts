@@ -9,6 +9,8 @@ import { useTechnologistStorage } from "@/store/appStore/technologist/useTechnol
 import { useRoomOptions } from '@/components/left-menu/option/roomOptions/useRoomOptons'
 import { useAppData } from '@/store/appliction/useAppData'
 import { useAutosaveStorage } from '@/features/autosave/composables/useAutosaveStorage'
+import { addComment } from '@/features/comments/api'
+import { useToast } from '@/features/toaster/useToast'
 
 import { COOKIE_NAMES, getCookie } from '@/components/authorization/utils/cookieUtils'
 
@@ -351,10 +353,12 @@ export function useProjectAPI() {
         throw new Error(ERROR_MESSAGES.INVALID_PROJECT_DATA)
       }
 
-      // Генерируем скриншот проекта для нового проекта
-      let screenshotBase64 = 'data:image/jpeg;base64,'
-      const parentProjectId = incomeProjectId ?? projectData.projectId ?? null
-      screenshotBase64 = await getProjectScreenshot()
+      // Связь версий задаёт ID Битрикса. Внутренний projectData.projectId есть даже у новой сцены.
+      const parentProjectId = incomeProjectId ? Number(incomeProjectId) : null
+      if (parentProjectId !== null && (!Number.isSafeInteger(parentProjectId) || parentProjectId <= 0)) {
+        throw new Error('Некорректный ID родительского проекта в Битриксе')
+      }
+      const screenshotBase64 = await getProjectScreenshot()
 
       // Всегда создаём новый проект через SaveProject (updateprojectbyid не используется)
       const tempProjectId = Date.now().toString()
@@ -372,7 +376,7 @@ export function useProjectAPI() {
             project: projectData,
             style: REQUEST_CONSTANTS.STYLE,
             projectId: tempProjectId,
-            parentProjectId: parentProjectId,
+            parentProjectId,
             user_id: REQUEST_CONSTANTS.USER_ID,
             ...(kpFlag && basketData && { basket: basketData }),
             ...(kpFlag && { kp: kpFlag })
@@ -384,7 +388,19 @@ export function useProjectAPI() {
 
       if (normalized.success) {
         autosaveStorage.remove();
-        return { success: true, data: normalized.data?.data || normalized.data }
+        const saved = normalized.data?.data || normalized.data
+        const projectId = Number(saved?.ID)
+        if (Number.isSafeInteger(projectId) && projectId > 0) {
+          const event = parentProjectId === null ? 'Проект создан' : 'Проект скопирован'
+          const timestamp = new Date().toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })
+          // Проект уже сохранён, повторять сохранение при ошибке комментария нельзя.
+          try {
+            await addComment(projectId, `${event} ${timestamp}`)
+          } catch {
+            useToast().warning('Проект сохранён, но не удалось добавить автоматический комментарий')
+          }
+        }
+        return { success: true, data: saved }
       } else {
         throw new Error(normalized.error || 'Unknown error')
       }

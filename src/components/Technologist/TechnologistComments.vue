@@ -262,7 +262,7 @@ const setProjectTechId = async (isCurrentProjectID = true) => {
         projectName += ` со статусом "${statusNames[formReview.value.statusId]}"`
       }
 
-      const result = await projectAPI.saveProject(null, projectName, false, true);
+      const result = await projectAPI.saveProject(projectState.currentProjectId, projectName, false, true);
       projectState.setProjectId(result.data.ID);
       currentProjectID.value = projectState.getProjectId()
       autoSaveNeedUpdate.value = true;
