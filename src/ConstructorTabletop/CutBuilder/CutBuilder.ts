@@ -141,6 +141,13 @@ class TableTopCreator extends BuildersHelper {
                         data[2] + xOffset, data[3] + yOffset
                     );
                     break;
+                case "bezierCurveTo":
+                    shape.bezierCurveTo(
+                        data[0] + xOffset, data[1] + yOffset,
+                        data[2] + xOffset, data[3] + yOffset,
+                        data[4] + xOffset, data[5] + yOffset
+                    );
+                    break;
                 case "arcTo":
                     // Three.js не поддерживает arcTo напрямую, эмулируем через дуги
                     const [x1, y1, x2, y2, radius] = data;
