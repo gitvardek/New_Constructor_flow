@@ -493,6 +493,13 @@ export class BuildProduct extends BuildersHelper {
                 PARAMS.MODULE_COLOR = moduleColors.includes(this.project.default_module_color)
                     ? this.project.default_module_color
                     : moduleColors[0];
+
+                // У новой модели цвет ряда может быть доступен даже без базового цвета проекта.
+                if (!loadedProps && !this.copy && (elType === "element_up" || elType === "element_down")) {
+                    const { defModuleTop, defModuleBottom } = this.getDefaultOptionsConfig();
+                    const roomColor = elType === "element_up" ? defModuleTop : defModuleBottom;
+                    PARAMS.MODULE_COLOR = moduleColors.find(id => String(id) === String(roomColor)) ?? PARAMS.MODULE_COLOR;
+                }
             }
 
             if (type_showcase?.[0] != null) {
