@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { TSize, TTrafficManager, TCustomBoxHelper } from "../types/types";
+import { TQualityValue, TSize, TTrafficManager, TCustomBoxHelper } from "../types/types";
 import { FBXLoader, GLTFLoader, ColladaLoader } from "three/examples/jsm/Addons.js";
 
 declare global {
@@ -26,12 +26,21 @@ declare global {
 /** @PROJECT_PARAMS */
 //------------------
 
+export interface IVisualSettings {
+    quality: TQualityValue
+    shadows: boolean
+    refraction: boolean
+    ambientOcclusion: boolean
+    softShadows: boolean
+}
+
 export interface IProjectParams {
     projectId: number | string | null,
     type: string,
     rooms: IRoom[],
     camera?: ICameraData,
     lights?: ILightsObjects,
+    visualSettings?: IVisualSettings,
     height_clamp?: number,
     tone_mapping?: number,
     table_top_type_auto?: number | null,

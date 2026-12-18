@@ -98,6 +98,14 @@ const START_PROJECT_PARAMS = {
         far: 25000
     },
 
+    visualSettings: {
+        quality: 'low' as const,
+        shadows: false,
+        refraction: false,
+        ambientOcclusion: true,
+        softShadows: false,
+    },
+    tone_mapping: DEFAULT_TONE_MAPPING,
     lights: {
 
         ambientLight: {

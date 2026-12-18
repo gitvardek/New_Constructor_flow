@@ -4,8 +4,8 @@ import { defineStore } from 'pinia';
 import { useSchemeTransition } from '../canvasMerge/schemeTransition';
 import { computed, ref } from 'vue';
 import * as THREEInterfases from "../../types/interfases"
-import { TLightRange, TQuality, TOptionsMap, TOptionItem } from '@/types/types';
-import { IWallSizes, ICameraData, ILightDirection, ILightsObjects, IProjectParams } from '@/types/interfases';
+import { TLightRange, TOptionsMap, TOptionItem } from '@/types/types';
+import { IWallSizes, ICameraData, ILightDirection, IVisualSettings, IProjectParams } from '@/types/interfases';
 
 import { START_PROJECT_PARAMS } from '@/Application/F-startData';
 import { useRoomState } from './useRoomState';
@@ -26,18 +26,13 @@ export const useSceneState = defineStore('SceneState', () => {
 
     const startCameraData = ref<ICameraData>(startParamsClone.camera);
 
-    const startLightsDat = ref<ILightsObjects>(startParamsClone.lights);
-
     const startHeightClamp = ref<number>(startParamsClone.height_clamp);
 
-    const startToneMapping = ref<number>(normalizeToneMapping(startParamsClone.tone_mapping));
-
-    const lightDirection = ref<ILightDirection>(normalizeLightDirection(startParamsClone.lights?.keyLight))
-
-    const environmentRotation = ref<number>(normalizeAzimuth(startParamsClone.lights?.environmentRotation))
-
-    // Отдельный клон чтобы мутации currentProjectParams не попадали в startRoomData/Camera/Lights
     const currentProjectParams = ref<IProjectParams>(JSON.parse(JSON.stringify(startParamsClone)))
+    const getStartLightsData = computed(() => currentProjectParams.value.lights ?? startParamsClone.lights)
+    const getLightDirection = computed(() => normalizeLightDirection(getStartLightsData.value.keyLight))
+    const getEnvironmentRotation = computed(() => normalizeAzimuth(getStartLightsData.value.environmentRotation))
+    const getToneMapping = computed(() => normalizeToneMapping(currentProjectParams.value.tone_mapping))
 
     const keys: Partial<Record<keyof TOptionsMap, keyof IProjectParams>> = {
         moduleTop: 'default_module_color_top',
@@ -51,7 +46,9 @@ export const useSceneState = defineStore('SceneState', () => {
         fasadsBottom: 'default_palit_bottom'
     }
 
-    const shadowValue = ref<boolean>(false)
+    const getVisualSettings = computed<IVisualSettings>(() =>
+        currentProjectParams.value.visualSettings ?? START_PROJECT_PARAMS.visualSettings
+    )
     const refractionValue = ref<boolean>(false)
 
     const updateProjectParams = (params: Partial<IProjectParams>) => {
@@ -76,35 +73,27 @@ export const useSceneState = defineStore('SceneState', () => {
     };
 
     const setToneMapping = (value: number) => {
-        const toneMapping = normalizeToneMapping(value)
-
-        startToneMapping.value = toneMapping
-        updateProjectParams({ tone_mapping: toneMapping })
+        updateProjectParams({ tone_mapping: normalizeToneMapping(value) })
     }
 
-    // Направление света лежит внутри lights, поэтому в проект уходит весь объект целиком
+    const setLightRange = (type: keyof TLightRange, value: number | string) => {
+        const intensity = Number(value)
+        if (!Number.isFinite(intensity) || intensity < 0) return
+        const lights = getStartLightsData.value
+        updateProjectParams({ lights: { ...lights, [type]: { ...lights[type], intensity } } })
+    }
+
     const setLightDirection = (value: Partial<ILightDirection>) => {
-        const direction = normalizeLightDirection({ ...lightDirection.value, ...value })
-
-        lightDirection.value = direction
-        startLightsDat.value = { ...startLightsDat.value, keyLight: direction }
-        updateProjectParams({ lights: startLightsDat.value })
+        const keyLight = normalizeLightDirection({ ...getLightDirection.value, ...value })
+        updateProjectParams({ lights: { ...getStartLightsData.value, keyLight } })
     }
-
-    const getLightDirection = computed(() => lightDirection.value)
 
     const setEnvironmentRotation = (value: number) => {
-        const rotation = normalizeAzimuth(value)
-
-        environmentRotation.value = rotation
-        startLightsDat.value = { ...startLightsDat.value, environmentRotation: rotation }
-        updateProjectParams({ lights: startLightsDat.value })
+        updateProjectParams({ lights: { ...getStartLightsData.value, environmentRotation: normalizeAzimuth(value) } })
     }
 
-    const getEnvironmentRotation = computed(() => environmentRotation.value)
-
-    const setShadowValue = (value: boolean) => {
-        shadowValue.value = value
+    const setVisualSettings = (changes: Partial<IVisualSettings>) => {
+        updateProjectParams({ visualSettings: { ...getVisualSettings.value, ...changes } })
     }
 
     const setRefractionValue = (value: boolean) => {
@@ -135,32 +124,51 @@ export const useSceneState = defineStore('SceneState', () => {
         }
     };
 
-    const createNewProject = () => {
-        const clone = JSON.parse(JSON.stringify(START_PROJECT_PARAMS))
-
-        startProjectParams.value = JSON.parse(JSON.stringify(START_PROJECT_PARAMS))
-
-        startRoomData.value = clone.rooms[0].params
-
-        startCameraData.value = clone.camera
-
-        startLightsDat.value = clone.lights
-
-        startHeightClamp.value = clone.height_clamp
-
-        startToneMapping.value = normalizeToneMapping(clone.tone_mapping)
-        lightDirection.value = normalizeLightDirection(clone.lights?.keyLight)
-        environmentRotation.value = normalizeAzimuth(clone.lights?.environmentRotation)
-
-        currentProjectParams.value = clone
-
+    const createNewProject = (template = START_PROJECT_PARAMS) => {
+        applyProject({
+            ...template,
+            lights: getStartLightsData.value,
+            tone_mapping: getToneMapping.value,
+            visualSettings: getVisualSettings.value,
+        })
     }
 
-    const loadProjectFromData = async (newProject: IProjectParams) => {
+    const applyProject = (newProject: IProjectParams) => {
 
         // Клонируем входящие данные чтобы startProjectParams и currentProjectParams
         // не делили ссылки с внешним объектом и друг с другом
         const data = JSON.parse(JSON.stringify(newProject))
+
+        // В старых проектах могут отсутствовать отдельные параметры освещения.
+        const defaults = START_PROJECT_PARAMS.lights
+        const lights = data.lights
+        const normalizeLight = (type: keyof TLightRange) => {
+            const value = lights?.[type]?.intensity
+            const intensity = value == null || value === '' ? NaN : Number(value)
+            return {
+                ...defaults[type],
+                ...lights?.[type],
+                intensity: Number.isFinite(intensity) && intensity >= 0 ? intensity : defaults[type].intensity,
+            }
+        }
+        data.lights = {
+            ...lights,
+            pointLight: normalizeLight('pointLight'),
+            ambientLight: normalizeLight('ambientLight'),
+            keyLight: normalizeLightDirection(lights?.keyLight),
+            environmentRotation: normalizeAzimuth(lights?.environmentRotation),
+        }
+        data.tone_mapping = normalizeToneMapping(data.tone_mapping ?? DEFAULT_TONE_MAPPING)
+
+        const visual = data.visualSettings
+        const base = START_PROJECT_PARAMS.visualSettings
+        data.visualSettings = {
+            quality: ['off', 'low', 'medium', 'hight'].includes(visual?.quality) ? visual.quality : base.quality,
+            shadows: typeof visual?.shadows === 'boolean' ? visual.shadows : base.shadows,
+            refraction: typeof visual?.refraction === 'boolean' ? visual.refraction : base.refraction,
+            ambientOcclusion: typeof visual?.ambientOcclusion === 'boolean' ? visual.ambientOcclusion : base.ambientOcclusion,
+            softShadows: typeof visual?.softShadows === 'boolean' ? visual.softShadows : base.softShadows,
+        }
 
         startProjectParams.value = data
         currentProjectParams.value = JSON.parse(JSON.stringify(data))
@@ -169,16 +177,11 @@ export const useSceneState = defineStore('SceneState', () => {
             startRoomData.value = data.rooms[0].params
         }
         if (data.camera) startCameraData.value = data.camera
-        if (data.lights) startLightsDat.value = data.lights
         if (data.height_clamp != null) startHeightClamp.value = data.height_clamp
-
-        startToneMapping.value = normalizeToneMapping(data.tone_mapping)
-        lightDirection.value = normalizeLightDirection(data.lights?.keyLight)
-        environmentRotation.value = normalizeAzimuth(data.lights?.environmentRotation)
 
     }
 
-    const getToneMapping = computed(() => startToneMapping.value ?? DEFAULT_TONE_MAPPING)
+    const loadProjectFromData = async (newProject: IProjectParams) => applyProject(newProject)
 
     const getStartProjectParams = computed(() => {
         return startProjectParams.value
@@ -192,10 +195,6 @@ export const useSceneState = defineStore('SceneState', () => {
         return startCameraData.value
     })
 
-    const getStartLightsData = computed(() => {
-        return startLightsDat.value
-    })
-
     const getStartHeightClamp = computed(() => {
         const roomHeight = useWallHeightStore().wallHeightMm * 10
         if (!roomHeight) return startHeightClamp.value
@@ -206,9 +205,6 @@ export const useSceneState = defineStore('SceneState', () => {
         return currentProjectParams.value
     })
 
-    const getShadowValue = computed(() => {
-        return shadowValue.value
-    })
 
     return {
         getStartProjectParams,
@@ -219,16 +215,17 @@ export const useSceneState = defineStore('SceneState', () => {
         getLightDirection,
         getEnvironmentRotation,
         getCurrentProjectParams,
-        getShadowValue,
+        getVisualSettings,
         getRefractionValue,
         getToneMapping,
 
+        setLightRange,
         setLightDirection,
         setEnvironmentRotation,
         updateProjectParams,
         updateStartRoomData,
         updateDefaultData,
-        setShadowValue,
+        setVisualSettings,
         setRefractionValue,
         createNewProject,
         loadProjectFromData,

@@ -54,7 +54,10 @@ export class Renderer {
 
     onSetQuality: (value: string) => void
     onSetToneMapping: (value: number) => void
-    onLoadToneMapping = () => this.setToneMapping(this.sceneState.getToneMapping)
+    onLoadVisualSettings = () => {
+        this.setQuality(this.sceneState.getVisualSettings.quality)
+        this.setToneMapping(this.sceneState.getToneMapping)
+    }
     onToggleAmbientOcclusion: (() => void) | null = null
     onToggleSoftShadows: (() => void) | null = null
     onToggleRulerVisibility = (value: boolean) => {
@@ -75,7 +78,7 @@ export class Renderer {
 
         this.setInstance();
         this.setLableRenderer()
-        this.setQuality(this.roomOptions.getQuality.find(option => option.active)?.value ?? 'low')
+        this.setQuality(this.sceneState.getVisualSettings.quality)
         this.vueEvents()
 
     }
@@ -477,7 +480,7 @@ export class Renderer {
 
         this.eventBus.on('A:Quality', this.onSetQuality)
         this.eventBus.on('A:ToneMapping', this.onSetToneMapping)
-        this.eventBus.on('A:Load', this.onLoadToneMapping)
+        this.eventBus.on('A:Load', this.onLoadVisualSettings)
         this.eventBus.on('A:ToggleAmbientOcclusion', this.onToggleAmbientOcclusion)
         this.eventBus.on('A:ToggleSoftShadows', this.onToggleSoftShadows)
         this.eventBus.on('A:ToggleRulerVisibility', this.onToggleRulerVisibility)
@@ -503,7 +506,7 @@ export class Renderer {
 
         this.eventBus.off('A:Quality', this.onSetQuality)
         this.eventBus.off('A:ToneMapping', this.onSetToneMapping)
-        this.eventBus.off('A:Load', this.onLoadToneMapping)
+        this.eventBus.off('A:Load', this.onLoadVisualSettings)
         this.eventBus.off('A:ToggleAmbientOcclusion', this.onToggleAmbientOcclusion)
         this.eventBus.off('A:ToggleSoftShadows', this.onToggleSoftShadows)
         this.eventBus.off('A:ToggleRulerVisibility', this.onToggleRulerVisibility)

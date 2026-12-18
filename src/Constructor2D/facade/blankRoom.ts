@@ -124,22 +124,6 @@ const jsonBlank = `{
         "near": 10,
         "far": 25000
     },
-    "lights": {
-        "ambientLight": {
-            "color": "#ffffff",
-            "intensity": 1.5
-        },
-        "pointLight": {
-            "color": "#ffffff",
-            "normalBias": -0.02,
-            "bias": 0.0001,
-            "castShadow": false,
-            "mapSize": 512,
-            "intensity": 1.6,
-            "distance": 6000,
-            "decay": 0
-        }
-    },
     "height_clamp": 3000,
     "project_name": "blankroom",
     "table_top_type_auto": true,
@@ -257,10 +241,9 @@ const ensureLayersReady = async () => {
 export const loadBlankRoom = async (customProject?: typeof projectData) => {
   await ensureLayersReady()
   const data = customProject ?? projectData
-  projectState.setInitialState(data)
-
   try {
-    await sceneState.loadProjectFromData(data)
+    sceneState.createNewProject(data)
+    projectState.setInitialState(sceneState.getCurrentProjectParams)
     schemeTransition.setAppData(data.rooms)
 
     roomState.routConvertData('/3d')
