@@ -365,7 +365,7 @@ export class Renderer {
         const moving = now <= this.movingUntil
         const heartbeat = now >= this.nextHeartbeat
         const sceneFrame = now <= this.renderUntil || heartbeat || this.qualityFramePending
-        const layoutChanged = newYearMod?.updateLayout(now, this.parent._roomManager)
+        const layoutChanged = newYearMod?.updateLayout(now, this.parent._roomManager, this.menuStore.getDrowModeValue)
 
         // Движение закончилось — досылаем один кадр в полном качестве, не дожидаясь контрольного
         if (!sceneFrame && !layoutChanged && !newYearMod?.needsLightFrame(now, this.postProcessing?.enabled ?? false)) {

@@ -41,6 +41,9 @@ export class NewYearMod {
   private lastFrame = 0
   private nextLayout = 0
   private layoutDirty = true
+  private drawingMode = false
+  // Запоминаем место ёлки для возврата из режима чертежа.
+  private lastTreePosition: THREE.Vector3 | null = null
   // Карта теней хранит силуэт ёлки до следующего пересчёта.
   private treeShadowDirty = false
 
@@ -70,8 +73,10 @@ export class NewYearMod {
   }
 
   /** Перестраивает точки гирлянд и выбирает место для ёлки. */
-  updateLayout(now: number, room: RoomManager | null): boolean {
-    if (!this.layoutDirty || now < this.nextLayout) return false
+  updateLayout(now: number, room: RoomManager | null, drawingMode = false): boolean {
+    // При переключении чертежа обновляем декор сразу.
+    if (drawingMode === this.drawingMode && (!this.layoutDirty || now < this.nextLayout)) return false
+    this.drawingMode = drawingMode
     this.layoutDirty = false
     this.nextLayout = now + LAYOUT_INTERVAL
 
@@ -85,8 +90,8 @@ export class NewYearMod {
     const normal = new THREE.Vector3()
     let count = 0
 
-    const treePosition = room && floor?.parent && floor.geometry && room._wallsGroupSize.height >= TREE_HEIGHT
-      ? findTreePosition(floor, activeWalls, room._roomTotalContant as THREE.Object3D[], this.tree.visible ? this.tree.position : null)
+    const treePosition = !drawingMode && room && floor?.parent && floor.geometry && room._wallsGroupSize.height >= TREE_HEIGHT
+      ? findTreePosition(floor, activeWalls, room._roomTotalContant as THREE.Object3D[], this.lastTreePosition)
       : null
     const visibleWalls = activeWalls.filter(wall => wall.visible)
     const totalWidth = visibleWalls.reduce((width, wall) => width + wall.userData.dimensions[0], 0)
@@ -127,6 +132,7 @@ export class NewYearMod {
     this.tree.visible = treeVisible
     if (treePosition) {
       this.tree.position.copy(treePosition)
+      this.lastTreePosition = this.tree.position
       for (let i = 0; i < TREE_BULBS; i++) {
         treeBulbOffset(i, point).add(treePosition)
         positions.setXYZ(count, point.x, point.y, point.z)

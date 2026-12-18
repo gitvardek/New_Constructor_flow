@@ -158,6 +158,12 @@ useHotkeys([
       actions.find(action => action.key === "productInfo")?.action();
     },
   },
+  {
+    id: HOTKEY_IDS.TOGGLE_DRAWING_MODE,
+    handler: () => {
+      actions.find(action => action.key === "drowmod")?.action();
+    },
+  },
 ]);
 
 const kpCheckbox = ref(false);

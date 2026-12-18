@@ -196,7 +196,7 @@ export const useQuickActionsToolbar = () => {
     },
     {
       key: 'drowmod',
-      tooltip: 'Режим чертежа',
+      tooltip: hotkeysStore.describe(HOTKEY_IDS.TOGGLE_DRAWING_MODE),
       iconClass: 'icon-show',
       path: '/3d',
       active: () => menuStore.getDrowModeValue,
