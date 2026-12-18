@@ -1,5 +1,6 @@
 //@ts-nocheck
 import * as THREE from 'three'
+import { toRaw } from 'vue'
 import { TResources, TBuildProduct, TModelData, TDeepDispose } from '@/types/types'
 import { TFasadeProp } from '@/types/types';
 import { useEventBus } from "@/store/appliction/useEventBus";
@@ -33,6 +34,7 @@ export class HandlesBuilder {
     public readonly CLEAR_HANDLE_ID = 69920
     private readonly HANDLE_OFFSET_MM = 25
     private readonly HANDLE_Z_DEPTH_FACTOR = 0.6
+    private static readonly pendingHandles = new WeakMap<THREE.Object3D, symbol>()
 
     private positionMap: TPositionMap = {
         0: { col: -1, row: 1, rotation: Math.PI / 2 },   // лево-верх
@@ -58,49 +60,42 @@ export class HandlesBuilder {
     public async createHandle(params: TCreateHandleParams, fasade: THREE.Object3D, fasadeData: TFasadeProp): Promise<THREE.Object3D | null> {
         const { id, model } = params;
         fasadeData.HANDLES.id = id
-
-        // console.log(fasadeData.HANDLES)
-
-        const startAction = fasadeData.HANDLES.position ?? 4
+        this.deleteHandle(fasade)
+        if (id === this.CLEAR_HANDLE_ID) return null
         const handleData: TModelData = this.parent._MODELS[model]
         const { file, scale } = handleData
-
-        let scaleVector = new THREE.Vector3(scale, scale, scale)
-
-        this.deleteHandle(fasade)
-
-        if (id === this.CLEAR_HANDLE_ID) return null
 
         const modelType = this.getFileType(file)
 
         if (modelType == 'UNKNOWN') return null
 
-        const handleModel: THREE.Object3D = await this.resources.startLoading(file, modelType) as THREE.Object3D;
-
-
-        const aabb = new THREE.Box3().setFromObject(handleModel);
-        handleModel.userData.aabb = aabb
-
-        this.normalizeHandlePivot(handleModel, fasade, modelType, handleData, scaleVector)
-
+        // Пока загружается модель, пользователь может заменить или удалить ручку.
+        const key = toRaw(fasade)
+        const request = Symbol()
+        HandlesBuilder.pendingHandles.set(key, request)
+        const handleModel = await this.resources.startLoading(file, modelType) as THREE.Object3D
+        if (HandlesBuilder.pendingHandles.get(key) !== request) {
+            if (handleModel) this.dispose.clearObject(handleModel, this.scene)
+            return null
+        }
+        HandlesBuilder.pendingHandles.delete(key)
         if (!handleModel) return null
 
-        await this.getHandlesPosition(startAction, handleModel, fasade)
-
+        handleModel.userData.aabb = new THREE.Box3().setFromObject(handleModel)
+        this.normalizeHandlePivot(handleModel, fasade, modelType, handleData, new THREE.Vector3(scale, scale, scale))
         handleModel.name = 'HANDLE'
-
-        if (modelType != 'UNKNOWN') {
-            fasade.add(handleModel)
-        }
+        this.getHandlesPosition(fasadeData.HANDLES.position ?? 4, handleModel, fasade)
+        this.parent.edge_builder.createHandleEdges(handleModel, fasade)
+        fasade.add(handleModel)
 
         return handleModel
     }
 
-    public async getHandlesPosition(
+    public getHandlesPosition = (
         action: number,
         handleMesh: THREE.Object3D,
         fasadeMesh: THREE.Object3D,
-    ) {
+    ) => {
         const trueSize = fasadeMesh.userData?.trueSize;
         if (!trueSize) {
             console.warn('fasadeMesh.userData.trueSize отсутствует');
@@ -155,6 +150,7 @@ export class HandlesBuilder {
         handleMesh.position.set(posX, posY, posZ);
         handleMesh.rotation.set(0, 0, 0);
         handleMesh.rotateZ(theta);
+        this.parent.edge_builder.updateHandleEdges(handleMesh, fasadeMesh)
 
         // Проверка выхода за границы фасада (AABB по X/Y)
         const outLeft = (posX - halfExtX) < -halfWidth;
@@ -176,11 +172,10 @@ export class HandlesBuilder {
 
     public deleteHandle(fasade: THREE.Object3D): void {
         if (!fasade) return
-        fasade.traverse(child => {
-            if (child.name === 'HANDLE') {
-                this.dispose.clearObject(child, this.scene)
-            }
-        })
+        HandlesBuilder.pendingHandles.delete(toRaw(fasade))
+        for (const handle of fasade.getObjectsByProperty('name', 'HANDLE')) {
+            this.dispose.clearObject(handle, this.scene)
+        }
     }
 
     public restoreDefaultHandleData(fasadeData: TFasadeProp) {

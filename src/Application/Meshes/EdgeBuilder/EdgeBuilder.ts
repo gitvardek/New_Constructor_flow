@@ -6,6 +6,7 @@ import { FasadeEdgesGeometry } from './FasadeEdgesGeometry'
 
 type TEdgeParams = {
     mesh: THREE.Mesh,
+    thresholdAngle?: number,
     name?: string,
     manualParent?: THREE.Object3D,
     material: THREE.Material
@@ -58,6 +59,7 @@ export class EdgeBuilder {
         visible: THREE.LineSegments
         drawing: THREE.LineSegments
         face: THREE.Mesh
+        handle?: THREE.Object3D
     }>()
 
     public createFasadeEdges = (mesh: THREE.Mesh) => {
@@ -90,6 +92,48 @@ export class EdgeBuilder {
         // Геометрией заливки владеет сам фасад.
         edges.face.geometry = fasade.geometry
         previous.dispose()
+    }
+
+    public createHandleEdges = (handle: THREE.Object3D, fasade: THREE.Mesh) => {
+        const edges = EdgeBuilder.fasadeEdges.get(toRaw(fasade))
+        if (!edges?.drawing.parent) return
+
+        // В 3D контур наследует трансформацию ручки. В чертеже сам фасад скрыт.
+        const visible = this.createVisibleEdge(handle, 15)
+        visible.position.set(0, 0, 0)
+        visible.quaternion.identity()
+        handle.add(visible)
+
+        const drawing = visible.clone()
+        drawing.userData.edge = true
+        drawing.userData.name = 'fasade'
+        drawing.userData.parent = fasade
+        drawing.visible = !!fasade.userData.SHOW
+        for (const line of drawing.children) {
+            if (line instanceof THREE.LineSegments) line.material = this.lineMaterial
+        }
+        edges.drawing.parent.add(drawing)
+        edges.handle = drawing
+        this.updateHandleEdges(handle, fasade)
+
+        // Обе группы используют одну геометрию линий. Материалы общие для всех ручек.
+        const disposeEdges = () => {
+            handle.removeEventListener('removed', disposeEdges)
+            drawing.removeFromParent()
+            if (edges.handle === drawing) delete edges.handle
+            for (const line of drawing.children) {
+                if (line instanceof THREE.LineSegments) line.geometry.dispose()
+            }
+        }
+        handle.addEventListener('removed', disposeEdges)
+    }
+
+    public updateHandleEdges = (handle: THREE.Object3D, fasade: THREE.Mesh) => {
+        const drawing = EdgeBuilder.fasadeEdges.get(toRaw(fasade))?.handle
+        if (!drawing) return
+        drawing.position.copy(handle.position)
+        drawing.quaternion.copy(handle.quaternion)
+        drawing.scale.copy(handle.scale)
     }
 
     public createEdge(object: THREE.Object3D, manualParent?: THREE.Object3D) {
@@ -127,7 +171,7 @@ export class EdgeBuilder {
         return edgeBody
     }
 
-    public createVisibleEdge(object: THREE.Object3D) {
+    public createVisibleEdge(object: THREE.Object3D, thresholdAngle = 1) {
         const edgeBody = new THREE.Object3D()
 
         object.updateMatrixWorld(true)
@@ -137,7 +181,7 @@ export class EdgeBuilder {
             if (child instanceof THREE.Mesh) {
                 const relativeMatrix = new THREE.Matrix4().multiplyMatrices(invObjectMatrix, child.matrixWorld)
                 // линии
-                const edge = this.createSingleEdge({ mesh: child, name: 'default', material: this.defaultLineMaterial })
+                const edge = this.createSingleEdge({ mesh: child, name: 'default', material: this.defaultLineMaterial, thresholdAngle })
                 if (edge) {
                     edge.applyMatrix4(relativeMatrix)
                     edgeBody.add(edge)
@@ -150,7 +194,7 @@ export class EdgeBuilder {
         return edgeBody
     }
 
-    private createSingleEdge({ mesh, name, manualParent, material }: TEdgeParams, geometry?: THREE.BufferGeometry) {
+    private createSingleEdge({ mesh, name, manualParent, material, thresholdAngle }: TEdgeParams, geometry?: THREE.BufferGeometry) {
 
 
         if (!mesh.geometry || !mesh.geometry.isBufferGeometry) {
@@ -166,7 +210,7 @@ export class EdgeBuilder {
         }
 
 
-        const edges = geometry ?? new THREE.EdgesGeometry(mesh.geometry)
+        const edges = geometry ?? new THREE.EdgesGeometry(mesh.geometry, thresholdAngle)
 
         const meshEdge = new THREE.LineSegments(
             edges,
