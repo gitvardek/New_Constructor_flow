@@ -1,5 +1,7 @@
 //@ts-nocheck
 import * as THREE from 'three'
+import { toRaw } from 'vue'
+import { FasadeEdgesGeometry } from './FasadeEdgesGeometry'
 // import { TBuildProduct } from '@/types/types'
 
 type TEdgeParams = {
@@ -49,6 +51,45 @@ export class EdgeBuilder {
             opacity: 0.5,
         })
 
+    }
+
+    // У универсальных модулей свой EdgeBuilder, а события изменения фасада общие.
+    private static readonly fasadeEdges = new WeakMap<THREE.Mesh, {
+        visible: THREE.LineSegments
+        drawing: THREE.LineSegments
+        face: THREE.Mesh
+    }>()
+
+    public createFasadeEdges = (mesh: THREE.Mesh) => {
+        // Обе обводки строятся в локальных координатах фасада, без стекла и навесных деталей.
+        const geometry = new THREE.EdgesGeometry(mesh.geometry)
+        const drawing = this.createSingleEdge({ mesh, name: mesh.name, material: this.lineMaterial }, geometry)
+        const visible = this.createSingleEdge({ mesh, name: 'default', material: this.defaultLineMaterial }, geometry)
+        const face = this.createSingleFace(mesh, mesh.name)
+
+        const fasadeEdge = new THREE.Object3D()
+        fasadeEdge.userData.edge = true
+        fasadeEdge.visible = false
+        fasadeEdge.add(drawing, face)
+        const defaultEdge = new THREE.Object3D()
+        defaultEdge.add(visible)
+        EdgeBuilder.fasadeEdges.set(toRaw(mesh), { visible, drawing, face })
+        return { fasadeEdge, defaultEdge }
+    }
+
+    public updateFasadeEdges = (mesh: THREE.Mesh, mode: 'base' | 'showcase' = 'base') => {
+        const fasade = toRaw(mesh)
+        const edges = EdgeBuilder.fasadeEdges.get(fasade)
+        if (!edges || edges.face.geometry === fasade.geometry) return
+
+        const previous = edges.visible.geometry
+        const geometry = mode === 'showcase'
+            ? new FasadeEdgesGeometry(fasade.geometry)
+            : new THREE.EdgesGeometry(fasade.geometry)
+        edges.visible.geometry = edges.drawing.geometry = geometry
+        // Геометрией заливки владеет сам фасад.
+        edges.face.geometry = fasade.geometry
+        previous.dispose()
     }
 
     public createEdge(object: THREE.Object3D, manualParent?: THREE.Object3D) {
@@ -109,7 +150,7 @@ export class EdgeBuilder {
         return edgeBody
     }
 
-    private createSingleEdge({ mesh, name, manualParent, material }: TEdgeParams) {
+    private createSingleEdge({ mesh, name, manualParent, material }: TEdgeParams, geometry?: THREE.BufferGeometry) {
 
 
         if (!mesh.geometry || !mesh.geometry.isBufferGeometry) {
@@ -125,7 +166,7 @@ export class EdgeBuilder {
         }
 
 
-        const edges = new THREE.EdgesGeometry(mesh.geometry)
+        const edges = geometry ?? new THREE.EdgesGeometry(mesh.geometry)
 
         const meshEdge = new THREE.LineSegments(
             edges,

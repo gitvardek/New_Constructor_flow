@@ -197,7 +197,8 @@ export class FasadeBuilder {
         }
 
         // Алюм. профиль
-        if (fasadeData.ALUM != null && FASADE_PROPS[key].COLOR != null) {
+        const hasAlumFrame = fasadeData.ALUM != null && FASADE_PROPS[key].COLOR != null;
+        if (hasAlumFrame) {
             
             const alumData = this.parent.getMaterialRecord('FASADE', FASADE_PROPS[key].COLOR);
             if (alumData) {
@@ -214,6 +215,10 @@ export class FasadeBuilder {
                 curFasadeData: FASADE_PROPS[key],
                 action
             });
+        }
+
+        if (fasadeData.SHOWCASE != null || hasAlumFrame) {
+            this.edgeBuilder.updateFasadeEdges(mesh, 'showcase');
         }
 
         // Цвет стекла
@@ -321,6 +326,7 @@ export class FasadeBuilder {
 
             if (!check) {
                 result.geometry = FASADE_DEFAULT[key].geometry.clone();
+                this.edgeBuilder.updateFasadeEdges(result);
 
                 fasadeData.COLOR = 7397;
                 fasadeData.PALETTE = null;
@@ -471,6 +477,8 @@ export class FasadeBuilder {
         curFasade.geometry = FASADE_DEFAULT[fasadeNdx].geometry.clone();
 
         if (remove) {
+            curFasade.userData.SHOW = false;
+            this.edgeBuilder.updateFasadeEdges(curFasade);
             fasadeData.MANUAL_NO_FASADE = true;
             fasadeData.COLOR = 7397;
             fasadeData.PALETTE = null;
@@ -606,6 +614,8 @@ export class FasadeBuilder {
         }
 
         curFasade.userData.SHOW = fasadeData.SHOW;
+        // Для глухого фасада сохраняем контур и заливку до нанесения фрезеровки.
+        this.edgeBuilder.updateFasadeEdges(curFasade);
         this.applyDecorations(curFasade, fasadeData, fasadeNdx, haveShowcase, FASADE_DEFAULT, FASADE_PROPS, 'update');
 
         this.uniformeTextureStartData = [];
@@ -679,7 +689,8 @@ export class FasadeBuilder {
                 curFasadeData: fasadeProp,
                 action,
             });
-            FASADE_PROPS[fasadeNdx].SHOW = fasade.visible;
+            this.edgeBuilder.updateFasadeEdges(fasade, 'showcase');
+            FASADE_PROPS[fasadeNdx].SHOW = fasade.userData.SHOW ?? fasade.visible;
             FASADE_PROPS[fasadeNdx].GLASS = FASADE_PROPS[fasadeNdx].GLASS ?? '76033';
         };
 
@@ -923,8 +934,7 @@ export class FasadeBuilder {
         fasade.receiveShadow = true;
         fasade.castShadow = true
 
-        const fasadeEdge = this.edgeBuilder.createEdge(fasade);
-        const defaultEdge = this.edgeBuilder.createVisibleEdge(fasade)
+        const { fasadeEdge, defaultEdge } = this.edgeBuilder.createFasadeEdges(fasade);
 
         fasade.add(defaultEdge)
 
@@ -1001,7 +1011,7 @@ export class FasadeBuilder {
 
         if (isNewFasade || income) {
             FASADE.push(result);
-            const copy = result.clone();
+            const copy = result.clone(false);
             FASADE_DEFAULT.push(copy);
             result.visible = result.userData.SHOW = FASADE_PROPS[key].SHOW;
             parent.add(result, fasadeEdge);
@@ -1228,6 +1238,7 @@ export class FasadeBuilder {
                 if (defaultMesh[i]) {
                     const prevGeom = m.geometry;
                     m.geometry = defaultMesh[i].geometry.clone();
+                    this.edgeBuilder.updateFasadeEdges(m);
                     if (prevGeom !== defaultMesh[i].geometry) prevGeom.dispose();
                     m.position.copy(defaultMesh[i].position);
                 }
@@ -1286,6 +1297,7 @@ export class FasadeBuilder {
 
             const prevGeom = m.geometry;
             m.geometry = result.geometry;
+            this.edgeBuilder.updateFasadeEdges(m);
             if (prevGeom !== defaultMesh[i].geometry) prevGeom.dispose();
 
             baseBrush.geometry.dispose();
