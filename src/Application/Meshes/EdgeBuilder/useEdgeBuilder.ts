@@ -61,11 +61,9 @@ export class UseEdgeBuilder {
 
                     const show = child.userData.parent.userData.SHOW
 
-                    if (show && value) {
-                        child.visible = true
-                    }
-                    if (!show && value) {
-                        child.visible = false
+                    if (value) {
+                        child.visible = !!show
+                        if (show) child.userData.ensureHandleEdges?.()
                     }
                     return
                 }

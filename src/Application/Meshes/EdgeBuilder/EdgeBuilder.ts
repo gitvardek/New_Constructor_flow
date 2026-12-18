@@ -79,18 +79,18 @@ export class EdgeBuilder {
         return { fasadeEdge, defaultEdge }
     }
 
-    public updateFasadeEdges = (mesh: THREE.Mesh, mode: 'base' | 'showcase' = 'base') => {
-        const fasade = toRaw(mesh)
-        const edges = EdgeBuilder.fasadeEdges.get(fasade)
-        if (!edges || edges.face.geometry === fasade.geometry) return
+    public updateFasadeEdges = (mesh: THREE.Mesh, mode: 'base' | 'showcase' = 'base', source = mesh.geometry) => {
+        const edges = EdgeBuilder.fasadeEdges.get(toRaw(mesh))
+        const shape = toRaw(source)
+        if (!edges || edges.face.geometry === shape) return
 
         const previous = edges.visible.geometry
         const geometry = mode === 'showcase'
-            ? new FasadeEdgesGeometry(fasade.geometry)
-            : new THREE.EdgesGeometry(fasade.geometry)
+            ? new FasadeEdgesGeometry(shape)
+            : new THREE.EdgesGeometry(shape)
         edges.visible.geometry = edges.drawing.geometry = geometry
         // Геометрией заливки владеет сам фасад.
-        edges.face.geometry = fasade.geometry
+        edges.face.geometry = shape
         previous.dispose()
     }
 
@@ -98,25 +98,22 @@ export class EdgeBuilder {
         const edges = EdgeBuilder.fasadeEdges.get(toRaw(fasade))
         if (!edges?.drawing.parent) return
 
-        // В 3D контур наследует трансформацию ручки. В чертеже сам фасад скрыт.
-        const visible = this.createVisibleEdge(handle, 15)
-        visible.position.set(0, 0, 0)
-        visible.quaternion.identity()
-        handle.add(visible)
-
-        const drawing = visible.clone()
+        const drawing = new THREE.Object3D()
         drawing.userData.edge = true
         drawing.userData.name = 'fasade'
         drawing.userData.parent = fasade
-        drawing.visible = !!fasade.userData.SHOW
-        for (const line of drawing.children) {
-            if (line instanceof THREE.LineSegments) line.material = this.lineMaterial
+        drawing.visible = edges.drawing.parent.visible && !!fasade.userData.SHOW
+        // Модель может загрузиться как до включения чертежа, так и после.
+        drawing.userData.ensureHandleEdges = () => {
+            this.addMeshLines(handle, drawing, this.lineMaterial, 15)
+            delete drawing.userData.ensureHandleEdges
         }
+        if (drawing.visible) drawing.userData.ensureHandleEdges()
         edges.drawing.parent.add(drawing)
         edges.handle = drawing
         this.updateHandleEdges(handle, fasade)
 
-        // Обе группы используют одну геометрию линий. Материалы общие для всех ручек.
+        // Материал общий для всех ручек.
         const disposeEdges = () => {
             handle.removeEventListener('removed', disposeEdges)
             drawing.removeFromParent()
@@ -171,9 +168,14 @@ export class EdgeBuilder {
         return edgeBody
     }
 
-    public createVisibleEdge(object: THREE.Object3D, thresholdAngle = 1) {
+    public createVisibleEdge(object: THREE.Object3D) {
         const edgeBody = new THREE.Object3D()
+        this.addMeshLines(object, edgeBody, this.defaultLineMaterial)
+        object.matrix.decompose(edgeBody.position, edgeBody.quaternion, new THREE.Vector3(1, 1, 1))
+        return edgeBody
+    }
 
+    private addMeshLines = (object: THREE.Object3D, edgeBody: THREE.Object3D, material: THREE.LineBasicMaterial, thresholdAngle = 1) => {
         object.updateMatrixWorld(true)
         const invObjectMatrix = new THREE.Matrix4().copy(object.matrixWorld).invert()
 
@@ -181,7 +183,7 @@ export class EdgeBuilder {
             if (child instanceof THREE.Mesh) {
                 const relativeMatrix = new THREE.Matrix4().multiplyMatrices(invObjectMatrix, child.matrixWorld)
                 // линии
-                const edge = this.createSingleEdge({ mesh: child, name: 'default', material: this.defaultLineMaterial, thresholdAngle })
+                const edge = this.createSingleEdge({ mesh: child, name: 'default', material, thresholdAngle })
                 if (edge) {
                     edge.applyMatrix4(relativeMatrix)
                     edgeBody.add(edge)
@@ -189,9 +191,6 @@ export class EdgeBuilder {
             }
         })
 
-        object.matrix.decompose(edgeBody.position, edgeBody.quaternion, new THREE.Vector3(1, 1, 1))
-
-        return edgeBody
     }
 
     private createSingleEdge({ mesh, name, manualParent, material, thresholdAngle }: TEdgeParams, geometry?: THREE.BufferGeometry) {
