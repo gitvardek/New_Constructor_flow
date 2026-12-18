@@ -11,7 +11,14 @@ import { START_PROJECT_PARAMS } from '@/Application/F-startData';
 import { useRoomState } from './useRoomState';
 import { useWallHeightStore } from '@/store/constructor2d/store/useWallHeightStore';
 import { DEFAULT_TONE_MAPPING, normalizeToneMapping } from '@/Application/Core/toneMapping';
-import { normalizeAzimuth, normalizeLightDirection } from '@/Application/Lights/lightDirection';
+import { DEFAULT_ENVIRONMENT_INTENSITY, normalizeAzimuth, normalizeLightDirection } from '@/Application/Lights/lightDirection';
+
+const normalizeEnvironmentIntensity = (value: unknown): number => {
+    const intensity = typeof value === 'string' && value.trim() ? Number(value) : value
+    return typeof intensity === 'number' && Number.isFinite(intensity)
+        ? Math.min(2, Math.max(0, intensity))
+        : DEFAULT_ENVIRONMENT_INTENSITY
+}
 
 export const useSceneState = defineStore('SceneState', () => {
 
@@ -31,6 +38,7 @@ export const useSceneState = defineStore('SceneState', () => {
     const currentProjectParams = ref<IProjectParams>(JSON.parse(JSON.stringify(startParamsClone)))
     const getStartLightsData = computed(() => currentProjectParams.value.lights ?? startParamsClone.lights)
     const getLightDirection = computed(() => normalizeLightDirection(getStartLightsData.value.keyLight))
+    const getEnvironmentIntensity = computed(() => getStartLightsData.value.environmentIntensity ?? DEFAULT_ENVIRONMENT_INTENSITY)
     const getEnvironmentRotation = computed(() => normalizeAzimuth(getStartLightsData.value.environmentRotation))
     const getToneMapping = computed(() => normalizeToneMapping(currentProjectParams.value.tone_mapping))
 
@@ -86,6 +94,10 @@ export const useSceneState = defineStore('SceneState', () => {
     const setLightDirection = (value: Partial<ILightDirection>) => {
         const keyLight = normalizeLightDirection({ ...getLightDirection.value, ...value })
         updateProjectParams({ lights: { ...getStartLightsData.value, keyLight } })
+    }
+
+    const setEnvironmentIntensity = (value: number) => {
+        updateProjectParams({ lights: { ...getStartLightsData.value, environmentIntensity: normalizeEnvironmentIntensity(value) } })
     }
 
     const setEnvironmentRotation = (value: number) => {
@@ -156,6 +168,7 @@ export const useSceneState = defineStore('SceneState', () => {
             pointLight: normalizeLight('pointLight'),
             ambientLight: normalizeLight('ambientLight'),
             keyLight: normalizeLightDirection(lights?.keyLight),
+            environmentIntensity: normalizeEnvironmentIntensity(lights?.environmentIntensity),
             environmentRotation: normalizeAzimuth(lights?.environmentRotation),
         }
         data.tone_mapping = normalizeToneMapping(data.tone_mapping ?? DEFAULT_TONE_MAPPING)
@@ -213,6 +226,7 @@ export const useSceneState = defineStore('SceneState', () => {
         getStartLightsData,
         getStartHeightClamp,
         getLightDirection,
+        getEnvironmentIntensity,
         getEnvironmentRotation,
         getCurrentProjectParams,
         getVisualSettings,
@@ -221,6 +235,7 @@ export const useSceneState = defineStore('SceneState', () => {
 
         setLightRange,
         setLightDirection,
+        setEnvironmentIntensity,
         setEnvironmentRotation,
         updateProjectParams,
         updateStartRoomData,

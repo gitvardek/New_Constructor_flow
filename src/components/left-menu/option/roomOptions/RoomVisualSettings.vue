@@ -16,6 +16,7 @@ const props = defineProps<{
   lightElevation: number;
   ambientOcclusion: boolean;
   softShadows: boolean;
+  environmentIntensity: number;
   environmentRotation: number;
 }>();
 
@@ -29,6 +30,7 @@ const emit = defineEmits<{
   (e: "update:lightElevation", value: number): void;
   (e: "update:ambientOcclusion", value: boolean): void;
   (e: "update:softShadows", value: boolean): void;
+  (e: "update:environmentIntensity", value: number): void;
   (e: "update:environmentRotation", value: number): void;
 }>();
 
@@ -73,6 +75,10 @@ const localAmbientOcclusion = computed({
 const localSoftShadows = computed({
   get: () => props.softShadows,
   set: (value: boolean) => emit("update:softShadows", value),
+});
+const localEnvironmentIntensity = computed({
+  get: () => props.environmentIntensity,
+  set: (value: number) => emit("update:environmentIntensity", value),
 });
 const localEnvironmentRotation = computed({
   get: () => props.environmentRotation,
@@ -167,6 +173,15 @@ const localEnvironmentRotation = computed({
 
       <div class="visual__bottom">
         <div class="visual__bottom--left">
+          <RangeSlider v-model="localEnvironmentIntensity" :min="0" :max="2" :step="0.01"
+            :disabled="!props.refraction">
+            <template #title>
+              <p class="label__text">Интенсивность отражения</p>
+            </template>
+          </RangeSlider>
+        </div>
+
+        <div class="visual__bottom--right">
           <RangeSlider v-model="localEnvironmentRotation" :min="0" :max="360" :step="1" :showValue="true"
             :disabled="!props.refraction">
             <template #title>

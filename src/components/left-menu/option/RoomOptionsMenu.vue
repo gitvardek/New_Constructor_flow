@@ -104,6 +104,13 @@ const lightElevation = computed({
   get: () => sceneState.getLightDirection.elevation,
   set: (elevation: number) => changeLightDirection({ elevation }),
 });
+const environmentIntensity = computed({
+  get: () => sceneState.getEnvironmentIntensity,
+  set: (intensity: number) => {
+    sceneState.setEnvironmentIntensity(intensity);
+    eventBus.emit("A:ChangeEnvironmentIntensity");
+  },
+});
 const environmentRotation = computed({
   get: () => sceneState.getEnvironmentRotation,
   set: (rotation: number) => {
@@ -609,6 +616,7 @@ const getCurrentRoomId = computed(() => roomState.getRoomId);
           v-model:refraction="refraction" v-model:ambientLight="ambientLight" v-model:pointLight="pointLight"
           v-model:lightAzimuth="lightAzimuth" v-model:lightElevation="lightElevation"
           v-model:ambientOcclusion="ambientOcclusion" v-model:softShadows="softShadows"
+          v-model:environmentIntensity="environmentIntensity"
           v-model:environmentRotation="environmentRotation"
           @change-quality="changeQuality" />
       </div>

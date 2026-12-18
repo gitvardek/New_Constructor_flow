@@ -214,6 +214,7 @@ export interface ILightsObjects {
     pointLight: IlightData;
     keyLight?: ILightDirection;
     /** Поворот панорамы окружения вокруг комнаты, в градусах */
+    environmentIntensity?: number;
     environmentRotation?: number;
 }
 
