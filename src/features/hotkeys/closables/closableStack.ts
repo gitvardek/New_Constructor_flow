@@ -27,6 +27,7 @@ export interface TClosable {
  * сама, стеку о ней знать не нужно.
  */
 export const CLOSE_PRIORITY = {
+    TRANSFORM: 400,
     COMMENTS: 300,
     /** Правое меню — кастомайзер выбранного товара. */
     RIGHT_MENU: 200,

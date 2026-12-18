@@ -8,9 +8,11 @@ import MainButton from "@/components/ui/buttons/MainButton.vue";
 import { useTransformController } from "./useTransformController";
 import { useEventBus } from "@/store/appliction/useEventBus";
 import { useModelState } from "@/store/appliction/useModelState";
+import { CLOSE_PRIORITY, HOTKEY_IDS, useClosable, useHotkeys, useHotkeysStore } from "@/features/hotkeys";
 
 const eventBus = useEventBus();
 const modelState = useModelState();
+const hotkeys = useHotkeysStore();
 const {
   getTransformControlsValue,
   setTransformControlsValue,
@@ -30,8 +32,8 @@ const curControllerType = ref<string>("translate");
 const curAngleParam = ref<number>(1);
 
 const controllerValue = ref([
-  { name: "Позиционирование", type: "translate", icon: "move.svg", description:". Для выхода из режима, повторно кликните по кнопке" },
-  { name: "Вращение", type: "rotate", icon: "rotate.svg", description:". Для выхода из режима, повторно кликните по кнопке" },
+  { name: "Позиционирование", type: "translate", icon: "move.svg", hotkey: HOTKEY_IDS.TRANSFORM_TRANSLATE },
+  { name: "Вращение", type: "rotate", icon: "rotate.svg", hotkey: HOTKEY_IDS.TRANSFORM_ROTATE },
 ]);
 
 const emit = defineEmits<{
@@ -84,6 +86,19 @@ const onControllerClick = (data: { name: string; type: string }) => {
   // Повторный клик по активной кнопке — выключаем режим
   toggleTransformMode(false);
 };
+
+useHotkeys(controllerValue.value.map((data) => ({
+  id: data.hotkey,
+  enabled: () => !!modelState.getCurrentModel,
+  handler: () => onControllerClick(data),
+})));
+
+useClosable({
+  id: "scene.transform",
+  priority: CLOSE_PRIORITY.TRANSFORM,
+  isOpen: () => transformControlsValue.value,
+  close: () => toggleTransformMode(false),
+});
 
 // Кнопка подсвечена, когда режим включён и выбран именно этот тип контроллера
 const isControllerActive = (type: string) => {
@@ -159,8 +174,8 @@ onMounted(() => {
         isControllerActive(data.type)
           ? 'mode-button mode-button--active'
           : 'mode-button'
-      " :title="data.name + data.description" @click="onControllerClick(data)">
-        <img class="mode-button__icon" :src="`/dev_modeller/icons/${data.icon}`" :alt="data.name + data.description" />
+      " :title="hotkeys.describe(data.hotkey) + '. Для выхода нажмите Esc или повторите команду.'" @click="onControllerClick(data)">
+        <img class="mode-button__icon" :src="`/dev_modeller/icons/${data.icon}`" :alt="data.name" />
       </MainButton>
 
       <transition name="controller-toggle">
