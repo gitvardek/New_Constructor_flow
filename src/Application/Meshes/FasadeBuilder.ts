@@ -8,7 +8,7 @@ import { useAppData } from "@/store/appliction/useAppData"
 import { useModelState } from "@/store/appliction/useModelState";
 import { OBB } from 'three/examples/jsm/math/OBB.js';
 import { useToast } from "@/features/toaster/useToast";
-import { SUBTRACTION, Brush, Evaluator } from 'three-bvh-csg';
+import { CSG } from 'three-csg-ts';
 import { useConversationActions } from "@/components/right-menu/actions/useConversationActions";
 import { createSurfaceMaterial } from "./Utils/materialPresets";
 import { resolveHandleTypeForMilling } from "./MillingsUtils/resolveHandleTypeForMilling";
@@ -1280,8 +1280,6 @@ export class FasadeBuilder {
             return;
         }
 
-        const evaluator = new Evaluator();
-
         mesh.forEach((m, i) => {
             if (m.userData.cutPart) {
                 m.parent?.remove(m.userData.cutPart);
@@ -1295,27 +1293,21 @@ export class FasadeBuilder {
             const { FASADE_WIDTH, FASADE_HEIGHT, FASADE_DEPTH } = m.userData.trueSize ?? {};
             if (!FASADE_WIDTH || !FASADE_HEIGHT || !FASADE_DEPTH) return;
 
-            const baseBrush = new Brush(defaultGeom.clone());
-            baseBrush.material = Array.isArray(m.material) ? m.material[0] : m.material;
-            baseBrush.updateMatrixWorld();
-
+            // У выдавленного фасада Z начинается с нуля. Резак должен проходить обе плоскости насквозь.
+            if (!defaultGeom.boundingBox) defaultGeom.computeBoundingBox();
+            const center = defaultGeom.boundingBox.getCenter(new THREE.Vector3());
             const cutterGeom = isHorizontal
                 ? new THREE.BoxGeometry(FASADE_WIDTH * 2, 20, FASADE_DEPTH * 2)
                 : new THREE.BoxGeometry(20, FASADE_HEIGHT * 2, FASADE_DEPTH * 2);
+            cutterGeom.translate(0, 0, center.z);
 
-            const cutterBrush = new Brush(cutterGeom);
-            cutterBrush.updateMatrixWorld();
-
-            const result = evaluator.evaluate(baseBrush, cutterBrush, SUBTRACTION);
-            result.geometry.computeVertexNormals();
+            const cut = CSG.fromGeometry(defaultGeom).subtract(CSG.fromGeometry(cutterGeom, 0));
+            cutterGeom.dispose();
 
             const prevGeom = m.geometry;
-            m.geometry = result.geometry;
+            m.geometry = CSG.toGeometry(cut, new THREE.Matrix4());
             this.edgeBuilder.updateFasadeEdges(m);
             if (prevGeom !== defaultMesh[i].geometry) prevGeom.dispose();
-
-            baseBrush.geometry.dispose();
-            cutterGeom.dispose();
         });
     }
 
