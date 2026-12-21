@@ -73,27 +73,11 @@ export const useQuickActionsToolbar = () => {
   const openSaveDialog = ref<(() => void) | null>(null);
   // Реф для функции открытия модального окна выбора действия при сохранении существующего проекта
   const openUpdateDialog = ref<(() => void) | null>(null);
-  // Реф для прямого открытия сценария "Сохранить как новый проект" (без выбора в модалке)
-  const openSaveAsNewDialog = ref<(() => void) | null>(null);
 
-  // Функция открытия модального окна для сохранения проекта
-  const onSaveProject = async () => {
-    // При нажатии на кнопку сохранения всегда срабатывает сценарий "Сохранить как новый проект"
-    if (projectState.currentProjectId && openSaveAsNewDialog.value) {
-      projectState.isSaving = false;
-      openSaveAsNewDialog.value();
-      return;
-    }
-    // Закомментировано: выбор между "Обновить" и "Сохранить как новый" через модалку Update
-    // if (projectState.currentProjectId) {
-    //   projectState.isSaving = false;
-    //   if (openUpdateDialog.value) openUpdateDialog.value();
-    //   return;
-    // }
-
-    // Иначе — это новый проект: скрываем лоадер и открываем модальное окно для ввода имени
+  /** Для новой версии сохраняем ID родителя до успешного ответа SaveProject */
+  const onSaveProject = () => {
     projectState.isSaving = false;
-    if (openSaveDialog.value) openSaveDialog.value();
+    openSaveDialog.value?.();
   }
 
   // Обновление уже существующего проекта (прежняя логика сохранения по ID)
@@ -212,7 +196,7 @@ export const useQuickActionsToolbar = () => {
     },
     {
       key: 'drowmod',
-      tooltip: 'Режим чертежа',
+      tooltip: hotkeysStore.describe(HOTKEY_IDS.TOGGLE_DRAWING_MODE),
       iconClass: 'icon-show',
       path: '/3d',
       active: () => menuStore.getDrowModeValue,
@@ -341,8 +325,7 @@ export const useQuickActionsToolbar = () => {
     actions,
     openSaveDialog,
     openUpdateDialog,
-    openSaveAsNewDialog,
     handleSaveConfirm,
     updateExistingProject
   };
-}; 
+};

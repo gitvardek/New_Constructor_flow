@@ -76,7 +76,7 @@ export class AppLights {
         this.scene = parent.scene
 
         this.params = this.sceneState.getStartLightsData
-        this.quality = this.roomOptions.getQuality.find(el => el.active)?.value ?? 'medium'
+        this.quality = this.sceneState.getVisualSettings.quality
 
         this.vueEvents()
     }
@@ -89,6 +89,7 @@ export class AppLights {
             return
         }
 
+        this.quality = this.sceneState.getVisualSettings.quality
         this.roomBox = new THREE.Box3().setFromObject(wallsGroup)
 
         this.keyLight = this.createKeyLight()

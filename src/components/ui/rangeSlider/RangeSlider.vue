@@ -64,9 +64,8 @@ function onInput(event: Event) {
 // === Watch & Init ===
 watch(
   () => props.modelValue,
-  () => {
-    updateTrackFill();
-  }
+  updateTrackFill,
+  { flush: "post" }
 );
 
 onMounted(() => {

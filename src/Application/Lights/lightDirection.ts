@@ -1,6 +1,8 @@
 import * as THREE from "three"
 import { ILightDirection } from "@/types/interfases"
 
+export const DEFAULT_ENVIRONMENT_INTENSITY = 0.8
+
 /**
  * Направление направленного источника света: азимут — поворот вокруг комнаты, высота — угол
  * над горизонтом. Вместе они задают, с какой стороны падают тени и насколько они длинные.

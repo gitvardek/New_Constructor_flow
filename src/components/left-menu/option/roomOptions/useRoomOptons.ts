@@ -3,7 +3,7 @@
 
 import { defineStore } from 'pinia';
 import { ref, computed, watch, reactive } from 'vue';
-import { TOptionsMap, TLightRange, TQuality, TQualityValue, TFasadeItem, TPalitte, TOptionItem, TTextureActionMap } from '@/types/types';
+import { TOptionsMap, TQuality, TFasadeItem, TPalitte, TOptionItem, TTextureActionMap } from '@/types/types';
 import { IRoom } from '@/types/interfases';
 
 import { useAppData } from "@/store/appliction/useAppData";
@@ -34,45 +34,19 @@ export const useRoomOptions = defineStore('RoomOptions', () => {
     const startParams = computed(() => sceneState.getStartProjectParams)
     // const currentSceneParams = sceneState.getCurrentProjectParams
 
-    const shadowValue = ref<boolean>(false);
-    const refractionValue = ref<boolean>(false);
-    // Затенение в стыках (AO) работает только на высоком качестве теней
-    const ambientOcclusionValue = ref<boolean>(true)
-    /**
-     * Тип карты теней: включено — VSM (мягкий край, но возможно протекание света),
-     * выключено — PCF. По умолчанию PCF: он без артефактов
-     */
-    const softShadowValue = ref<boolean>(false)
     const startHeightClamp = ref<number | string>(startParams.value?.height_clamp);
     const emptyTableTopId = ref<string | number>('69919');
 
-    const lightRange = ref<TLightRange>({
-        pointLight: startParams.value.lights.pointLight.intensity,
-        ambientLight: startParams.value.lights.ambientLight.intensity
-    })
-
-    const quality = ref<TQuality[]>([{
-        lable: "Отключены",
-        value: "off",
-        active: false,
-    },
-    {
-        lable: "Низкое",
-        value: "low",
-        active: true,
-    },
-    {
-        lable: "Среднее",
-        value: "medium",
-        active: false,
-    },
-    {
-        lable: "Высокое",
-        value: "hight",
-        active: false,
-    }
-
-    ],)
+    const qualityOptions: TQuality[] = [
+        { lable: "Отключены", value: "off" },
+        { lable: "Низкое", value: "low" },
+        { lable: "Среднее", value: "medium" },
+        { lable: "Высокое", value: "hight" },
+    ]
+    const getQuality = computed(() => qualityOptions.map(option => ({
+        ...option,
+        active: option.value === sceneState.getVisualSettings.quality,
+    })))
 
     const palittKey: Record<keyof TOptionsMap, string> = {
         fasadsTop: 'default_palit_top',
@@ -304,41 +278,13 @@ export const useRoomOptions = defineStore('RoomOptions', () => {
     /** @Работа_с_настройками_освещения */
     //--------------------------------------------------
 
-    const setShadowValue = (value: boolean) => {
-        shadowValue.value = value
-    }
+    const getShadowValue = computed(() => sceneState.getVisualSettings.shadows)
+    const getRefractionValue = computed(() => sceneState.getVisualSettings.refraction)
+    const getAmbientOcclusionValue = computed(() => sceneState.getVisualSettings.ambientOcclusion)
+    const getSoftShadowValue = computed(() => sceneState.getVisualSettings.softShadows)
 
-    const getShadowValue = computed(() => {
-        return shadowValue.value
-    })
-
-    const setAmbientOcclusionValue = (value: boolean) => {
-        ambientOcclusionValue.value = value
-    }
-
-    const getAmbientOcclusionValue = computed(() => {
-        return ambientOcclusionValue.value
-    })
-
-    const setSoftShadowValue = (value: boolean) => {
-        softShadowValue.value = value
-    }
-
-    const getSoftShadowValue = computed(() => {
-        return softShadowValue.value
-    })
-
-    const setLightRange = (type: keyof TLightRange, value: number | string) => {
-        lightRange.value[type] = value
-    }
-
-    const getAmbientLightRange = computed(() => {
-        return lightRange.value.ambientLight
-    })
-
-    const getPointLightRange = computed(() => {
-        return lightRange.value.pointLight
-    })
+    const getAmbientLightRange = computed(() => sceneState.getStartLightsData.ambientLight.intensity)
+    const getPointLightRange = computed(() => sceneState.getStartLightsData.pointLight.intensity)
 
     //--------------------------------------------------
     /** @Высота_примагничивания */
@@ -363,21 +309,6 @@ export const useRoomOptions = defineStore('RoomOptions', () => {
     /** @Качество_теней */
     //--------------------------------------------------
 
-    const setQuality = (type: TQualityValue) => {
-        quality.value.forEach((el: TQuality) => {
-            el.active = el.value === type;
-        })
-    }
-
-    const setRefractionValue = (value: boolean) => {
-        refractionValue.value = value
-    }
-
-    const getRefractionValue = computed(() => refractionValue.value)
-
-    const getQuality = computed(() => {
-        return quality.value
-    })
 
     //--------------------------------------------------
     /** @Работа_с_опциями */
@@ -607,13 +538,7 @@ export const useRoomOptions = defineStore('RoomOptions', () => {
         updateOptionGlobal,
         resetGlobalOptions,
 
-        setShadowValue,
-        setRefractionValue,
-        setAmbientOcclusionValue,
-        setSoftShadowValue,
-        setLightRange,
         setHeightClamp,
-        setQuality,
         setGlobalPalitte,
         setGlobalMilling,
         setGlobalPlinth,

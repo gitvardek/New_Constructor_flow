@@ -42,16 +42,36 @@ export type TSurfacePresetName = keyof typeof SURFACE_PRESETS
  * отражает яркую студию — приём предметной съёмки. Текстуру задаёт Environment
  */
 const METAL_ENV_INTENSITY = 2.5
+let metalIntensity = METAL_ENV_INTENSITY
 let metalEnvMap: THREE.Texture | null = null
 
 export const setMetalEnvironment = (texture: THREE.Texture | null): void => {
     metalEnvMap = texture
+    metalIntensity = METAL_ENV_INTENSITY
+}
+
+export const setMetalEnvironmentScale = (scene: THREE.Scene, scale: number): void => {
+    const intensity = METAL_ENV_INTENSITY * scale
+    if (!metalEnvMap || intensity === metalIntensity) return
+    metalIntensity = intensity
+
+    // Обновляем и копии материалов, сохранившие студийную карту.
+    const update = (material: THREE.Material) => {
+        if (material instanceof THREE.MeshStandardMaterial && material.envMap === metalEnvMap) {
+            material.envMapIntensity = intensity
+        }
+    }
+    scene.traverse(object => {
+        const material = (object as THREE.Mesh).material
+        if (Array.isArray(material)) material.forEach(update)
+        else if (material) update(material)
+    })
 }
 
 const applyMetalEnvironment = (material: THREE.MeshStandardMaterial): void => {
     if (metalEnvMap) {
         material.envMap = metalEnvMap
-        material.envMapIntensity = METAL_ENV_INTENSITY
+        material.envMapIntensity = metalIntensity
     }
 }
 

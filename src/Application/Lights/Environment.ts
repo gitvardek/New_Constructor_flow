@@ -9,7 +9,8 @@ import * as THREETypes from "@/types/types"
 import { useEventBus } from '@/store/appliction/useEventBus';
 import { useRoomOptions } from '@/components/left-menu/option/roomOptions/useRoomOptons';
 import { useSceneState } from '@/store/appliction/useSceneState';
-import { setMetalEnvironment } from "../Meshes/Utils/materialPresets";
+import { DEFAULT_ENVIRONMENT_INTENSITY } from "./lightDirection";
+import { setMetalEnvironment, setMetalEnvironmentScale } from "../Meshes/Utils/materialPresets";
 
 /**
  * Панорама интерьера для отражений: светлый лофт с окнами, цветонейтральный, чтобы не окрашивать
@@ -30,9 +31,6 @@ const ENVIRONMENT_HDR = `${import.meta.env.BASE_URL}environmentMap/studio_small_
  */
 export class Environment {
 
-    /** Подобрана замером вместе с коэффициентами AppLights и экспозицией тонового отображения */
-    static readonly INTENSITY = 0.8
-
     /**
      * Источники светят по-разному, поэтому интенсивность умножается на коэффициент источника:
      * он подобран замером так, чтобы средняя яркость кадра со студией и с панорамой совпадала
@@ -52,6 +50,11 @@ export class Environment {
     private enabled = useRoomOptions().getRefractionValue
     private disposed: boolean = false
     private onToggleRefraction = (value: boolean) => this.toggleRefraction(value)
+    private onIntensity = () => this.applyIntensity()
+    private onLoad = () => {
+        this.toggleRefraction(this.sceneState.getVisualSettings.refraction)
+        this.applyRotation()
+    }
     private onRotation: () => void
 
     sceneState: ReturnType<typeof useSceneState> = useSceneState()
@@ -131,7 +134,10 @@ export class Environment {
 
     private applyIntensity() {
         this.scene.environment = this.enabled ? this.texture : null
-        this.scene.environmentIntensity = Environment.INTENSITY * this.sourceScale
+        const intensity = this.sceneState.getEnvironmentIntensity
+        this.scene.environmentIntensity = intensity * this.sourceScale
+        // Металл отражает студию даже при отключённой панораме.
+        setMetalEnvironmentScale(this.scene, this.enabled ? intensity / DEFAULT_ENVIRONMENT_INTENSITY : 1)
         this.parent._renderClass?.requestRender()
     }
 
@@ -148,14 +154,16 @@ export class Environment {
     addVueEvents() {
         this.eventsStore.on('A:ToggleRefraction', this.onToggleRefraction)
         this.eventsStore.on('A:ChangeEnvironmentRotation', this.onRotation)
-        this.eventsStore.on('A:Load', this.onRotation)
+        this.eventsStore.on('A:ChangeEnvironmentIntensity', this.onIntensity)
+        this.eventsStore.on('A:Load', this.onLoad)
     }
 
     dispose() {
         this.disposed = true
         this.eventsStore.off('A:ToggleRefraction', this.onToggleRefraction)
         this.eventsStore.off('A:ChangeEnvironmentRotation', this.onRotation)
-        this.eventsStore.off('A:Load', this.onRotation)
+        this.eventsStore.off('A:ChangeEnvironmentIntensity', this.onIntensity)
+        this.eventsStore.off('A:Load', this.onLoad)
 
         if (this.scene.environment === this.texture) {
             this.scene.environment = null

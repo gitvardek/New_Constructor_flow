@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import Accordion from "@/components/ui/accordion/Accordion.vue";
 import RangeSlider from "@/components/ui/rangeSlider/RangeSlider.vue";
 import Toggle from "@vueform/toggle";
@@ -16,6 +16,7 @@ const props = defineProps<{
   lightElevation: number;
   ambientOcclusion: boolean;
   softShadows: boolean;
+  environmentIntensity: number;
   environmentRotation: number;
 }>();
 
@@ -29,6 +30,7 @@ const emit = defineEmits<{
   (e: "update:lightElevation", value: number): void;
   (e: "update:ambientOcclusion", value: boolean): void;
   (e: "update:softShadows", value: boolean): void;
+  (e: "update:environmentIntensity", value: number): void;
   (e: "update:environmentRotation", value: number): void;
 }>();
 
@@ -42,13 +44,22 @@ const isSoftShadowsAvailable = computed(() => {
   return props.currentQuality?.value !== "low" && props.currentQuality?.value !== "off"
 });
 
-const localShadows = ref<boolean>(props.shadows);
+const localShadows = computed({
+  get: () => props.shadows,
+  set: (value: boolean) => emit("update:shadows", value),
+});
 const localRefraction = computed({
   get: () => props.refraction,
   set: (value: boolean) => emit("update:refraction", value),
 });
-const localAmbient = ref<number | string>(props.ambientLight);
-const localPoint = ref<number | string>(props.pointLight);
+const localAmbient = computed({
+  get: () => props.ambientLight,
+  set: (value: number | string) => emit("update:ambientLight", value),
+});
+const localPoint = computed({
+  get: () => props.pointLight,
+  set: (value: number | string) => emit("update:pointLight", value),
+});
 const localAzimuth = computed({
   get: () => props.lightAzimuth,
   set: (value: number) => emit("update:lightAzimuth", value),
@@ -57,30 +68,22 @@ const localElevation = computed({
   get: () => props.lightElevation,
   set: (value: number) => emit("update:lightElevation", value),
 });
-const localAmbientOcclusion = ref<boolean>(props.ambientOcclusion);
-const localSoftShadows = ref<boolean>(props.softShadows);
+const localAmbientOcclusion = computed({
+  get: () => props.ambientOcclusion,
+  set: (value: boolean) => emit("update:ambientOcclusion", value),
+});
+const localSoftShadows = computed({
+  get: () => props.softShadows,
+  set: (value: boolean) => emit("update:softShadows", value),
+});
+const localEnvironmentIntensity = computed({
+  get: () => props.environmentIntensity,
+  set: (value: number) => emit("update:environmentIntensity", value),
+});
 const localEnvironmentRotation = computed({
   get: () => props.environmentRotation,
   set: (value: number) => emit("update:environmentRotation", value),
 });
-
-watch(() => props.shadows, (v) => (localShadows.value = v));
-watch(localShadows, (v) => emit("update:shadows", v));
-
-watch(() => props.ambientLight, (v) => (localAmbient.value = v));
-watch(localAmbient, (v) => emit("update:ambientLight", v));
-
-watch(() => props.pointLight, (v) => (localPoint.value = v));
-watch(localPoint, (v) => emit("update:pointLight" as any, v));
-
-watch(() => props.ambientOcclusion, (v) => (localAmbientOcclusion.value = v));
-watch(localAmbientOcclusion, (v) => emit("update:ambientOcclusion", v));
-
-watch(() => props.softShadows, (v) => (localSoftShadows.value = v));
-watch(localSoftShadows, (v) => emit("update:softShadows", v));
-
-// const emitPoint = (v: number | string) => emit("update:pointLight", v);
-// watch(localPoint, (v) => emitPoint(v));
 </script>
 
 <template>
@@ -170,6 +173,15 @@ watch(localSoftShadows, (v) => emit("update:softShadows", v));
 
       <div class="visual__bottom">
         <div class="visual__bottom--left">
+          <RangeSlider v-model="localEnvironmentIntensity" :min="0" :max="2" :step="0.01"
+            :disabled="!props.refraction">
+            <template #title>
+              <p class="label__text">Интенсивность отражения</p>
+            </template>
+          </RangeSlider>
+        </div>
+
+        <div class="visual__bottom--right">
           <RangeSlider v-model="localEnvironmentRotation" :min="0" :max="360" :step="1" :showValue="true"
             :disabled="!props.refraction">
             <template #title>

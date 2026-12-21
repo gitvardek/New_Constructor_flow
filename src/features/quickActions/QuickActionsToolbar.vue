@@ -119,7 +119,6 @@ const {
   actions,
   openSaveDialog,
   // openUpdateDialog, // закомментировано — при сохранении сразу "Сохранить как новый"
-  openSaveAsNewDialog,
   handleSaveConfirm: handleSaveConfirmFromComposable,
   // updateExistingProject // закомментировано — использовался в handleUpdateChoice (модалка Update)
 } = useQuickActionsToolbar();
@@ -159,9 +158,14 @@ useHotkeys([
       actions.find(action => action.key === "productInfo")?.action();
     },
   },
+  {
+    id: HOTKEY_IDS.TOGGLE_DRAWING_MODE,
+    handler: () => {
+      actions.find(action => action.key === "drowmod")?.action();
+    },
+  },
 ]);
 
-const saveAsNewMode = ref(false);
 const kpCheckbox = ref(false);
 const centeringCheckbox = ref(false);
 const changeCamera = () => {
@@ -194,10 +198,6 @@ const handleSaveConfirm = async (projectName: string) => {
     toaster.error("Введите название проекта");
     return;
   }
-  if (saveAsNewMode.value && projectStore.currentProjectId) {
-    // @ts-ignore
-    projectStore.currentProjectId = null;
-  }
 
   // Вызываем композицию сохранения
   const result = await handleSaveConfirmFromComposable(
@@ -228,7 +228,6 @@ const handleSaveConfirm = async (projectName: string) => {
 //     return;
 //   }
 //   if (choice === "saveAsNew") {
-//     saveAsNewMode.value = true;
 //     updateDialogRef.value?.closeModal();
 //     saveDialogRef.value?.openModal();
 //   }
@@ -236,12 +235,6 @@ const handleSaveConfirm = async (projectName: string) => {
 
 // Функция открытия модального окна сохранения
 const openModal = () => {
-  saveDialogRef.value?.openModal();
-};
-
-// Сценарий "Сохранить как новый проект" — сразу открываем диалог ввода имени (без выбора в Update)
-const openSaveAsNewModal = () => {
-  saveAsNewMode.value = true;
   saveDialogRef.value?.openModal();
 };
 
@@ -258,9 +251,6 @@ onMounted(() => {
   // if (openUpdateDialog) {
   //   openUpdateDialog.value = openUpdateModal;
   // }
-  if (openSaveAsNewDialog) {
-    openSaveAsNewDialog.value = openSaveAsNewModal;
-  }
 });
 </script>
 

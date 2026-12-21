@@ -3,7 +3,6 @@
 import {
   ref,
   computed,
-  watch,
   onBeforeMount,
   onUnmounted,
   defineExpose,
@@ -53,6 +52,7 @@ const appData = useAppData();
 
 const { _FASADE, _MILLING } = useModelState();
 
+const roomOptions = useRoomOptions();
 const {
   updateOption,
   apllyProjectWall,
@@ -68,40 +68,32 @@ const {
   getTotalPlinthColorData,
   getDefaultHandlresData,
 
-  getQuality,
-  getShadowValue,
-  getRefractionValue,
-  getAmbientOcclusionValue,
-  getSoftShadowValue,
-  getPointLightRange,
-  getAmbientLightRange,
-
   setGlobalPalitte,
   setGlobalMilling,
   setGlobalPlinth,
-  setQuality,
-
-  setLightRange,
-  setShadowValue,
-  setRefractionValue,
-  setAmbientOcclusionValue,
-  setSoftShadowValue,
-
   resetGlobalOptions,
   updateOptionGlobal,
   apllyProjectFloor,
-} = useRoomOptions();
+} = roomOptions;
 
-const quality = ref<TQuality[] | null>(null);
-const currentQuality = ref<TQuality | null>(null);
+const quality = computed(() => roomOptions.getQuality);
+const currentQuality = computed(() => quality.value.find((option) => option.active) ?? null);
 
-const pointLight = ref<number | string>(1);
-const ambientLight = ref<number | string>(1);
+const pointLight = computed({
+  get: () => sceneState.getStartLightsData.pointLight.intensity,
+  set: (value: number | string) => {
+    sceneState.setLightRange("pointLight", value);
+    eventBus.emit("A:ChangePointLightPower", value);
+  },
+});
+const ambientLight = computed({
+  get: () => sceneState.getStartLightsData.ambientLight.intensity,
+  set: (value: number | string) => {
+    sceneState.setLightRange("ambientLight", value);
+    eventBus.emit("A:ChangeAmbientLightPower", value);
+  },
+});
 
-const shadows = ref<boolean>(false);
-const refraction = ref<boolean>(getRefractionValue);
-const ambientOcclusion = ref<boolean>(false);
-const softShadows = ref<boolean>(false);
 
 // Направление света живёт в параметрах проекта, как и тоновое отображение
 const lightAzimuth = computed({
@@ -111,6 +103,13 @@ const lightAzimuth = computed({
 const lightElevation = computed({
   get: () => sceneState.getLightDirection.elevation,
   set: (elevation: number) => changeLightDirection({ elevation }),
+});
+const environmentIntensity = computed({
+  get: () => sceneState.getEnvironmentIntensity,
+  set: (intensity: number) => {
+    sceneState.setEnvironmentIntensity(intensity);
+    eventBus.emit("A:ChangeEnvironmentIntensity");
+  },
 });
 const environmentRotation = computed({
   get: () => sceneState.getEnvironmentRotation,
@@ -190,16 +189,6 @@ const prepareOptions = () => {
 
   prepareExtras([fasadsBottom, fasadsTop, plinth]);
 
-  quality.value = getQuality;
-  currentQuality.value = quality.value?.find((el) => el.active) ?? null;
-
-  shadows.value = getShadowValue;
-  refraction.value = getRefractionValue;
-  ambientOcclusion.value = getAmbientOcclusionValue;
-  softShadows.value = getSoftShadowValue;
-  pointLight.value = getPointLightRange;
-  ambientLight.value = getAmbientLightRange;
-
 };
 
 const prepareExtras = (arr: TOptionItem[]) => {
@@ -266,35 +255,38 @@ const deliteRoom = (value: number) => {
 };
 
 const changeQuality = (data: TQuality) => {
-  currentQuality.value = data;
-  setQuality(data.value);
+  sceneState.setVisualSettings({ quality: data.value });
   eventBus.emit("A:Quality", data.value);
 };
 
-const changePointLightPower = (value: number | string) => {
-  setLightRange("pointLight", value);
-  eventBus.emit("A:ChangePointLightPower", value);
-};
-
-const changeAmbientLightPower = (value: number | string) => {
-  setLightRange("ambientLight", value);
-  eventBus.emit("A:ChangeAmbientLightPower", value);
-};
-
-const toggleShadow = (value: boolean) => {
-  setShadowValue(value);
-  eventBus.emit("A:ToggleShadow", value);
-};
-
-const toggleAmbientOcclusion = (value: boolean) => {
-  setAmbientOcclusionValue(value);
-  eventBus.emit("A:ToggleAmbientOcclusion", value);
-};
-
-const toggleSoftShadows = (value: boolean) => {
-  setSoftShadowValue(value);
-  eventBus.emit("A:ToggleSoftShadows", value);
-};
+const shadows = computed({
+  get: () => sceneState.getVisualSettings.shadows,
+  set: (value: boolean) => {
+    sceneState.setVisualSettings({ shadows: value });
+    eventBus.emit("A:ToggleShadow", value);
+  },
+});
+const refraction = computed({
+  get: () => sceneState.getVisualSettings.refraction,
+  set: (value: boolean) => {
+    sceneState.setVisualSettings({ refraction: value });
+    eventBus.emit("A:ToggleRefraction", value);
+  },
+});
+const ambientOcclusion = computed({
+  get: () => sceneState.getVisualSettings.ambientOcclusion,
+  set: (value: boolean) => {
+    sceneState.setVisualSettings({ ambientOcclusion: value });
+    eventBus.emit("A:ToggleAmbientOcclusion", value);
+  },
+});
+const softShadows = computed({
+  get: () => sceneState.getVisualSettings.softShadows,
+  set: (value: boolean) => {
+    sceneState.setVisualSettings({ softShadows: value });
+    eventBus.emit("A:ToggleSoftShadows", value);
+  },
+});
 
 const changeLightDirection = (direction: Partial<ILightDirection>) => {
   sceneState.setLightDirection(direction);
@@ -604,16 +596,6 @@ const plinthSelect = (
 
 const roomsList = computed(() => roomState.getRooms);
 const getCurrentRoomId = computed(() => roomState.getRoomId);
-
-watch(pointLight, () => changePointLightPower(pointLight.value));
-watch(ambientLight, () => changeAmbientLightPower(ambientLight.value));
-watch(ambientOcclusion, () => toggleAmbientOcclusion(ambientOcclusion.value));
-watch(softShadows, () => toggleSoftShadows(softShadows.value));
-watch(shadows, () => toggleShadow(shadows.value));
-watch(refraction, (value) => {
-  setRefractionValue(value);
-  eventBus.emit("A:ToggleRefraction", value);
-});
 </script>
 
 <template>
@@ -634,6 +616,7 @@ watch(refraction, (value) => {
           v-model:refraction="refraction" v-model:ambientLight="ambientLight" v-model:pointLight="pointLight"
           v-model:lightAzimuth="lightAzimuth" v-model:lightElevation="lightElevation"
           v-model:ambientOcclusion="ambientOcclusion" v-model:softShadows="softShadows"
+          v-model:environmentIntensity="environmentIntensity"
           v-model:environmentRotation="environmentRotation"
           @change-quality="changeQuality" />
       </div>

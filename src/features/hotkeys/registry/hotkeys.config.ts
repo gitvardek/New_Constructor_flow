@@ -30,6 +30,9 @@ export const HOTKEY_IDS = {
     TOGGLE_STUKING: "scene.stuking",
     /** Ctrl+I — режим «Информация о товаре»: подсветка и подсказка по наведению. */
     TOGGLE_PRODUCT_INFO: "scene.productInfo",
+    TOGGLE_DRAWING_MODE: "scene.drawingMode",
+    TRANSFORM_ROTATE: "scene.transform.rotate",
+    TRANSFORM_TRANSLATE: "scene.transform.translate",
     /** Esc — закрыть верхнюю открытую панель меню. */
     UI_CLOSE_TOP: "ui.closeTop",
 } as const;
@@ -105,11 +108,29 @@ export const HOTKEYS: THotkeyMeta[] = [
         description: "Та же команда, что у кнопки в тулбаре: подсветка товара под курсором и его позиция в корзине.",
     },
     {
+        id: HOTKEY_IDS.TOGGLE_DRAWING_MODE,
+        combo: "alt+x",
+        scope: SCOPES.SCENE_3D,
+        title: "Режим чертежа",
+    },
+    {
+        id: HOTKEY_IDS.TRANSFORM_ROTATE,
+        combo: "alt+q",
+        scope: SCOPES.SCENE_3D,
+        title: "Вращение",
+    },
+    {
+        id: HOTKEY_IDS.TRANSFORM_TRANSLATE,
+        combo: "alt+w",
+        scope: SCOPES.SCENE_3D,
+        title: "Позиционирование",
+    },
+    {
         id: HOTKEY_IDS.UI_CLOSE_TOP,
         combo: "escape",
         scope: SCOPES.GLOBAL,
-        title: "Закрыть панель",
-        description: "Закрывает верхнюю открытую панель меню: сначала правое меню, затем панели левого. Модальные окна — за popup.closeTop.",
+        title: "Выйти из режима трансформации или закрыть панель",
+        description: "Сначала отключает трансформацию, затем закрывает комментарии, правое меню и панели левого меню по одной за нажатие.",
     },
 ];
 

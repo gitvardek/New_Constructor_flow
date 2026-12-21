@@ -760,7 +760,7 @@ export class MeshEvents extends BuildersHelper {
         this.buildMilling.createMillingFasade(fasade, fasadePosition, millingData, defaultGeometry, patina)
 
         FASADE_PROPS[fasadeNdx].MILLING = data
-        FASADE_PROPS[fasadeNdx].SHOW = fasade.visible
+        FASADE_PROPS[fasadeNdx].SHOW = fasade.userData.SHOW ?? fasade.visible
 
     }
 
@@ -934,7 +934,8 @@ export class MeshEvents extends BuildersHelper {
             action
         });
 
-        FASADE_PROPS[fasadeNdx].SHOW = fasade.visible
+        this.buildProduct.edge_builder.updateFasadeEdges(fasade, 'showcase')
+        FASADE_PROPS[fasadeNdx].SHOW = fasade.userData.SHOW ?? fasade.visible
         FASADE_PROPS[fasadeNdx].GLASS = FASADE_PROPS[fasadeNdx].GLASS ?? '76033'
 
     }

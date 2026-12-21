@@ -57,6 +57,7 @@ import TransformController from "@/components/ui/transformController/TransformCo
 import DirectionControl from "@/components/ui/direction/DirectionControl.vue";
 import Tooltip from "@/components/ui/tooltip/Tooltip.vue";
 import NewYearToggle from "@/features/newYearMod/NewYearToggle.vue";
+import CommentsButton from "@/features/comments/CommentsButton.vue";
 import { readNewYearPreference, saveNewYearPreference } from "@/features/newYearMod/preference";
 import ProductInfoTooltip from "@/features/quickActions/productInfo/ProductInfoTooltip.vue";
 
@@ -982,6 +983,7 @@ watch(
         <DirectionControl :type="'centerOnly'" :fontSize="20" @changeDirectionPos="changeCameraPos" />
       </template>
     </Tooltip>
+    <!-- <CommentsButton /> -->
     <NewYearToggle v-if="VerdekConstructor" :active="newYearEnabled" @toggle="toggleNewYearMode" />
   </div>
   <transition name="controller-toggle">

@@ -8,7 +8,7 @@ import { useAppData } from "@/store/appliction/useAppData"
 import { useModelState } from "@/store/appliction/useModelState";
 import { OBB } from 'three/examples/jsm/math/OBB.js';
 import { useToast } from "@/features/toaster/useToast";
-import { SUBTRACTION, Brush, Evaluator } from 'three-bvh-csg';
+import { CSG } from 'three-csg-ts';
 import { useConversationActions } from "@/components/right-menu/actions/useConversationActions";
 import { createSurfaceMaterial } from "./Utils/materialPresets";
 import { resolveHandleTypeForMilling } from "./MillingsUtils/resolveHandleTypeForMilling";
@@ -29,6 +29,14 @@ interface IncomeOptionData {
     mesh: THREE.Mesh[]
     defaultMesh: THREE.Mesh[],
     disabledOptions: THREETypes.TOption[] | []
+}
+
+const getFasadeShapeKey = (position: THREETypes.TFasadePositionItem, size: THREETypes.TObject) => {
+    const { FASADE_MODEL, FASADE_WIDTH, FASADE_HEIGHT, FASADE_DEPTH } = position;
+    const dimensions = [FASADE_WIDTH, FASADE_HEIGHT, FASADE_DEPTH];
+    // Детали JSON-модели могут зависеть и от размеров всего модуля.
+    if (FASADE_MODEL) dimensions.push(FASADE_MODEL, size.width, size.height, size.depth);
+    return JSON.stringify(dimensions);
 }
 
 export class FasadeBuilder {
@@ -197,7 +205,8 @@ export class FasadeBuilder {
         }
 
         // Алюм. профиль
-        if (fasadeData.ALUM != null && FASADE_PROPS[key].COLOR != null) {
+        const hasAlumFrame = fasadeData.ALUM != null && FASADE_PROPS[key].COLOR != null;
+        if (hasAlumFrame) {
             
             const alumData = this.parent.getMaterialRecord('FASADE', FASADE_PROPS[key].COLOR);
             if (alumData) {
@@ -214,6 +223,10 @@ export class FasadeBuilder {
                 curFasadeData: FASADE_PROPS[key],
                 action
             });
+        }
+
+        if (fasadeData.SHOWCASE != null || hasAlumFrame) {
+            this.edgeBuilder.updateFasadeEdges(mesh, 'showcase');
         }
 
         // Цвет стекла
@@ -468,9 +481,12 @@ export class FasadeBuilder {
         let curFasade = FASADE[fasadeNdx];
         const curParent = curFasade.parent;
         const { trueSize } = curFasade.userData;
-        curFasade.geometry = FASADE_DEFAULT[fasadeNdx].geometry.clone();
+        const baseFasade = FASADE_DEFAULT[fasadeNdx];
+        curFasade.geometry = baseFasade.geometry.clone();
 
         if (remove) {
+            curFasade.userData.SHOW = false;
+            this.edgeBuilder.updateFasadeEdges(curFasade, 'base', baseFasade.geometry);
             fasadeData.MANUAL_NO_FASADE = true;
             fasadeData.COLOR = 7397;
             fasadeData.PALETTE = null;
@@ -572,13 +588,14 @@ export class FasadeBuilder {
 
         fasadeData.GLASS = this.resolveGlass(fasadeData, glassList, haveShowcase);
 
-        // Пересоздание геометрии, если нет кастомной глубины
+        // Смена отделки не требует создания временного фасада с собственной обводкой.
         const fasadePositionData = this.getFasadePosition(CONFIG, fasadeNdx, isUMmodule);
         const fasadeList = FASADE_PROPS[fasadeNdx].POSITION ?? props[0]?.POSITION;
         const rawFasadePosition = this.parent._FASADE_POSITION[fasadeList];
         const fasDepthTocheck = rawFasadePosition?.FASADE_DEPTH;
 
-        if (!fasDepthTocheck) {
+        const shapeKey = getFasadeShapeKey(fasadePositionData, SIZE);
+        if (!fasDepthTocheck && baseFasade.userData.shapeKey !== shapeKey) {
             const { result } = this.processFasadeCreation({
                 fasadePositionData,
                 startPosition,
@@ -596,16 +613,21 @@ export class FasadeBuilder {
             });
 
             curFasade.geometry.dispose();
-            curFasade.geometry = null;
+            baseFasade.geometry = result.geometry;
+            baseFasade.userData.shapeKey = shapeKey;
+            baseFasade.userData.trueSize = { ...result.userData.trueSize };
             curFasade.geometry = result.geometry.clone();
-            try {
-                curFasade.userData.trueSize.FASADE_DEPTH = fasadePositionData.FASADE_DEPTH;
-            } catch (e) {
-                // console.log(e);
-            }
+            Object.assign(trueSize, result.userData.trueSize);
+        } else if (!fasDepthTocheck) {
+            // У моделей из JSON измеренные габариты могут отличаться от размеров позиции.
+            Object.assign(FASADE_POSITIONS[fasadeNdx], baseFasade.userData.trueSize);
         }
 
         curFasade.userData.SHOW = fasadeData.SHOW;
+        // Сравниваем с постоянной основой, а не с новым клоном для фрезеровки.
+        if (fasadeData.SHOWCASE == null && fasadeData.ALUM == null) {
+            this.edgeBuilder.updateFasadeEdges(curFasade, 'base', baseFasade.geometry);
+        }
         this.applyDecorations(curFasade, fasadeData, fasadeNdx, haveShowcase, FASADE_DEFAULT, FASADE_PROPS, 'update');
 
         this.uniformeTextureStartData = [];
@@ -679,7 +701,8 @@ export class FasadeBuilder {
                 curFasadeData: fasadeProp,
                 action,
             });
-            FASADE_PROPS[fasadeNdx].SHOW = fasade.visible;
+            this.edgeBuilder.updateFasadeEdges(fasade, 'showcase');
+            FASADE_PROPS[fasadeNdx].SHOW = fasade.userData.SHOW ?? fasade.visible;
             FASADE_PROPS[fasadeNdx].GLASS = FASADE_PROPS[fasadeNdx].GLASS ?? '76033';
         };
 
@@ -923,8 +946,7 @@ export class FasadeBuilder {
         fasade.receiveShadow = true;
         fasade.castShadow = true
 
-        const fasadeEdge = this.edgeBuilder.createEdge(fasade);
-        const defaultEdge = this.edgeBuilder.createVisibleEdge(fasade)
+        const { fasadeEdge, defaultEdge } = this.edgeBuilder.createFasadeEdges(fasade);
 
         fasade.add(defaultEdge)
 
@@ -962,6 +984,7 @@ export class FasadeBuilder {
         modelType: string,
         income?: boolean
     }): THREE.Object3D {
+        const shapeKey = getFasadeShapeKey(fasadePositionData, props.CONFIG.SIZE);
         // Создание фасада
         let { fasade, fasadeEdge, defaultEdge } = this.createFasade({
             fasade_position: fasadePositionData,
@@ -1001,7 +1024,8 @@ export class FasadeBuilder {
 
         if (isNewFasade || income) {
             FASADE.push(result);
-            const copy = result.clone();
+            const copy = result.clone(false);
+            copy.userData.shapeKey = shapeKey;
             FASADE_DEFAULT.push(copy);
             result.visible = result.userData.SHOW = FASADE_PROPS[key].SHOW;
             parent.add(result, fasadeEdge);
@@ -1228,6 +1252,7 @@ export class FasadeBuilder {
                 if (defaultMesh[i]) {
                     const prevGeom = m.geometry;
                     m.geometry = defaultMesh[i].geometry.clone();
+                    this.edgeBuilder.updateFasadeEdges(m, 'base', defaultMesh[i].geometry);
                     if (prevGeom !== defaultMesh[i].geometry) prevGeom.dispose();
                     m.position.copy(defaultMesh[i].position);
                 }
@@ -1255,8 +1280,6 @@ export class FasadeBuilder {
             return;
         }
 
-        const evaluator = new Evaluator();
-
         mesh.forEach((m, i) => {
             if (m.userData.cutPart) {
                 m.parent?.remove(m.userData.cutPart);
@@ -1270,26 +1293,21 @@ export class FasadeBuilder {
             const { FASADE_WIDTH, FASADE_HEIGHT, FASADE_DEPTH } = m.userData.trueSize ?? {};
             if (!FASADE_WIDTH || !FASADE_HEIGHT || !FASADE_DEPTH) return;
 
-            const baseBrush = new Brush(defaultGeom.clone());
-            baseBrush.material = Array.isArray(m.material) ? m.material[0] : m.material;
-            baseBrush.updateMatrixWorld();
-
+            // У выдавленного фасада Z начинается с нуля. Резак должен проходить обе плоскости насквозь.
+            if (!defaultGeom.boundingBox) defaultGeom.computeBoundingBox();
+            const center = defaultGeom.boundingBox.getCenter(new THREE.Vector3());
             const cutterGeom = isHorizontal
                 ? new THREE.BoxGeometry(FASADE_WIDTH * 2, 20, FASADE_DEPTH * 2)
                 : new THREE.BoxGeometry(20, FASADE_HEIGHT * 2, FASADE_DEPTH * 2);
+            cutterGeom.translate(0, 0, center.z);
 
-            const cutterBrush = new Brush(cutterGeom);
-            cutterBrush.updateMatrixWorld();
-
-            const result = evaluator.evaluate(baseBrush, cutterBrush, SUBTRACTION);
-            result.geometry.computeVertexNormals();
+            const cut = CSG.fromGeometry(defaultGeom).subtract(CSG.fromGeometry(cutterGeom, 0));
+            cutterGeom.dispose();
 
             const prevGeom = m.geometry;
-            m.geometry = result.geometry;
+            m.geometry = CSG.toGeometry(cut, new THREE.Matrix4());
+            this.edgeBuilder.updateFasadeEdges(m);
             if (prevGeom !== defaultMesh[i].geometry) prevGeom.dispose();
-
-            baseBrush.geometry.dispose();
-            cutterGeom.dispose();
         });
     }
 

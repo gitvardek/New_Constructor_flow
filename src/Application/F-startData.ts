@@ -1,6 +1,6 @@
 // import * as THREEInterfases from "../types/interfases"
 import { DEFAULT_TONE_MAPPING } from "./Core/toneMapping"
-import { DEFAULT_LIGHT_DIRECTION } from "./Lights/lightDirection"
+import { DEFAULT_ENVIRONMENT_INTENSITY, DEFAULT_LIGHT_DIRECTION } from "./Lights/lightDirection"
 
 const START_PROJECT_PARAMS = {
     projectId: null,
@@ -98,6 +98,14 @@ const START_PROJECT_PARAMS = {
         far: 25000
     },
 
+    visualSettings: {
+        quality: 'low' as const,
+        shadows: false,
+        refraction: false,
+        ambientOcclusion: true,
+        softShadows: false,
+    },
+    tone_mapping: DEFAULT_TONE_MAPPING,
     lights: {
 
         ambientLight: {
@@ -119,6 +127,8 @@ const START_PROJECT_PARAMS = {
 
         // Откуда светит направленный источник; сохраняется вместе с проектом
         keyLight: DEFAULT_LIGHT_DIRECTION,
+
+        environmentIntensity: DEFAULT_ENVIRONMENT_INTENSITY,
 
         // Поворот панорамы окружения вокруг комнаты, в градусах
         environmentRotation: 0
