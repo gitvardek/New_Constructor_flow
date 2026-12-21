@@ -20,7 +20,7 @@ type SplitGroup = {
     count: number,
     from: number,
     to: number,
-    segments: { material: TFasadeProp, loopsSide: number | boolean }[],
+    segments: { height: number, material: TFasadeProp, loopsSide: number | boolean }[],
 } | null
 
 
@@ -156,6 +156,7 @@ export default class ExternalFasadesManager {
                     from: sorted[0].position.y,
                     to: last.position.y + last.height,
                     segments: sorted.map(fasade => ({
+                        height: fasade.height,
                         material: fasade.material,
                         loopsSide: fasade.loopsSide,
                     })),
@@ -332,26 +333,29 @@ export default class ExternalFasadesManager {
             door.splice(index + 1, 0, clone)
         }
 
-        // Возвращаем сегментам их материал, ручки и сторону открывания. Петли при этом
-        // не назначаются вручную: calcLoops вызывается сразу после и сам отбросит
-        // сегмент, у которого материал сняли или поставили «без фасада»
-        groupSegments()
-            .sort((a, b) => a.position.y - b.position.y)
-            .forEach((fasade, index) => {
-                const saved = split.segments?.[index]
-                if (!saved) return
+        const group = groupSegments().sort((a, b) => a.position.y - b.position.y)
+        const totalHeight = group.reduce((sum, fasade) => sum + fasade.height, 0)
+            + gap * (group.length - 1)
 
-                fasade.material = saved.material
-                fasade.loopsSide = saved.loopsSide
-            })
+        // Сохраняем ручные размеры снизу вверх. Верхний сегмент занимает остаток.
+        const lastHeight = totalHeight - split.segments.slice(0, -1)
+            .reduce((sum, saved) => sum + saved.height + gap, 0)
+        const restoreHeights = group.length === split.count && lastHeight >= (group[group.length - 1].minY ?? 0)
+        let y = group[0]?.position.y
+        group.forEach((fasade, index) => {
+            const saved = split.segments[index]
+            fasade.material = saved.material
+            fasade.loopsSide = saved.loopsSide
+            if (restoreHeights) {
+                fasade.position.y = y
+                fasade.height = index === group.length - 1 ? lastHeight : saved.height
+                y += fasade.height + gap
+            }
+        })
 
         // Условия не сошлись: сегментов меньше пары или суммарная высота ниже
         // допустимой — идентификатор снимается, дальше фасад ведёт себя как обычный.
         // Обратно он не вернётся: в следующий раз группы в двери уже не будет
-        const group = groupSegments()
-        const totalHeight = group.reduce((sum, fasade) => sum + fasade.height, 0)
-            + gap * (group.length - 1)
-
         if (group.length < 2 || totalHeight < minSplitHeight) {
             const first = group[0]
 
