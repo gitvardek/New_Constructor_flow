@@ -27,6 +27,14 @@ export const AuthService = {
           timeout: REQUEST_TIMEOUT
         }
       )
+
+      if (data?.DATA?.type === 'success' && data.DATA.token) {
+        const check = await AuthService.getCheckUser(data.DATA.token)
+        if (check?.DATA?.type !== 'success') {
+          throw new Error(check?.DATA?.MESSAGE || check?.DATA?.message || 'Доступ запрещен!')
+        }
+      }
+
       return data
     } catch (error) {
       if (axios.isAxiosError(error)) {
