@@ -983,7 +983,7 @@ watch(
         <DirectionControl :type="'centerOnly'" :fontSize="20" @changeDirectionPos="changeCameraPos" />
       </template>
     </Tooltip>
-    <CommentsButton />
+    <!-- <CommentsButton /> -->
     <NewYearToggle v-if="VerdekConstructor" :active="newYearEnabled" @toggle="toggleNewYearMode" />
   </div>
   <transition name="controller-toggle">
