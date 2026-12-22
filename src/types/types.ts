@@ -405,6 +405,7 @@ export type TFasadeProp = {
   ALUM: number | null,
   GLASS: number | null,
   PATINA: number | null,
+  PACKAGE?: number | null,
   HANDLES: {
     id: number | null,
     position: number | null
@@ -907,6 +908,18 @@ export type TDrawerPositionData = {
   DRAWERS: string[],
   DEFAULT_DRAWER: string,
   DEFAULT_COLOR: string,
+}
+
+export type TPackageItem = {
+  ID: number,
+  NAME: string,
+  PREVIEW_PICTURE: string,
+}
+
+/** Справочник PACKAGE_FOR_FASADE. В ответе сервера ID могут быть строками. */
+export type TPackageData = {
+  FASADE_LIST?: Record<string, (string | number)[]>,
+  PACKAGE_DESC?: Record<string, Omit<TPackageItem, "ID"> & { ID: string | number }>,
 }
 
 /** Входящие с бэка данные по ящикам: DRAWERS в appData */

@@ -1,5 +1,6 @@
 //@ts-nocheck
 
+import { PACKAGE_ENABLED } from "@/config/featureFlags";
 import UMconstructorClass from "@/components/UMconstructor/ts/UMconstructorClass.ts";
 import ExternalFasadesManager from "@/components/UMconstructor/ts/modules/ExternalFasadesManager.ts";
 import { FasadeObject, GridModule, LOOPSIDE, TSelectedCell } from "./../../types/UMtypes.ts";
@@ -985,6 +986,7 @@ export default class FasadesManager {
         material.MILLING = null
         material.PALETTE = null
         material.PATINA = null
+        if (PACKAGE_ENABLED) material.PACKAGE = null
         material.GLASS = null
         material.MILLING_TYPE = null
         material.TYPE = null

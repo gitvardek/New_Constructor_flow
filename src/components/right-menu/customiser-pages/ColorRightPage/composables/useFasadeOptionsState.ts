@@ -32,6 +32,7 @@ export const useFasadeOptionsState = () => {
         patina: createEmptySlot("patina"),
         glass: createEmptySlot("glass"),
         showcase: createEmptySlot("showcase"),
+        package: createEmptySlot("package"),
     });
 
     /** Применить изменения из правил (domain/fasadeOptions): заданные поля присваиваются, остальные не трогаются */

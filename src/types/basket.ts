@@ -35,6 +35,7 @@ export interface IBasketFacade {
   ALUM: string | null;
   GLASS: string | null;
   PATINA: string | null;
+  PACKAGE?: number | null;
   TYPE: string | null;
   SIZE: {
     WIDTH: number | null;

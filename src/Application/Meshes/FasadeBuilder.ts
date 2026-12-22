@@ -306,6 +306,7 @@ export class FasadeBuilder {
                 data: currentProduct.FACADE, fasadeNdx: key, def: true, productId: PRODUCT, fasadeCount: FASADE_PROPS.length
             });
             fasadeData.COLOR = curFasadeList.includes(color) ? color : 7397;
+            this.modelState.syncFasadePackage(fasadeData);
             fasadeData.SHOW = curBodyExceptions ? true : fasadeData.COLOR !== 7397;
             fasadeData.SHOWCASE = fasadeData.SHOW && haveShowcase
                 ? fasadeData.SHOWCASE ?? SHOWCASE[0] ?? deffShowcase
@@ -336,6 +337,7 @@ export class FasadeBuilder {
                 result.geometry = FASADE_DEFAULT[key].geometry.clone();
 
                 fasadeData.COLOR = 7397;
+                this.modelState.syncFasadePackage(fasadeData);
                 fasadeData.PALETTE = null;
                 fasadeData.SHOW = false;
                 fasadeData.GLASS = null;
@@ -489,6 +491,7 @@ export class FasadeBuilder {
             this.edgeBuilder.updateFasadeEdges(curFasade, 'base', baseFasade.geometry);
             fasadeData.MANUAL_NO_FASADE = true;
             fasadeData.COLOR = 7397;
+            this.modelState.syncFasadePackage(fasadeData);
             fasadeData.PALETTE = null;
             fasadeData.SHOW = false;
             fasadeData.GLASS = null;
@@ -524,6 +527,7 @@ export class FasadeBuilder {
         });
 
         fasadeData.COLOR = curFasadeList.includes(color) ? color : 7397;
+        this.modelState.syncFasadePackage(fasadeData);
         fasadeData.SHOW = curBodyExceptions ? true : fasadeData.COLOR !== 7397;
 
 
@@ -717,6 +721,7 @@ export class FasadeBuilder {
     private _tryApplyPalette(data: any, fasadeProp: any, fasade: THREE.Object3D): boolean {
         if (!data.PALETTE?.[0]) return false;
         fasadeProp.COLOR = data.ID;
+        this.modelState.syncFasadePackage(fasadeProp);
         this.modelState.createCurrentPaletteData(data.ID);
         const palette = Object.keys(this.modelState.getCurrentPaletteData)[0];
         this.parent.palette_bulider.createPaletteColor({ fasade, data: palette, fasadeProps: fasadeProp });

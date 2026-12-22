@@ -1,5 +1,6 @@
 //@ts-nocheck
 
+import { PACKAGE_ENABLED } from "@/config/featureFlags";
 import * as THREETypes from "@/types/types"
 import { GlobalsData } from "./Globals"
 import { useAppData } from "@/store/appliction/useAppData"
@@ -198,6 +199,7 @@ export class Filters extends GlobalsData {
                 ALUM: null,
                 GLASS: null,
                 PATINA: null,
+                ...(PACKAGE_ENABLED ? { PACKAGE: null } : {}),
                 TYPE: null,
                 HANDLES: {
                     id: defaultHandleId,

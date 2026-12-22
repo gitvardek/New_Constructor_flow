@@ -30,6 +30,7 @@ export const useFasadeMaterialActions = () => {
         modelState.createCurrentMillingData({ fasadeId, productId, fasadeNdx, fasadeSize });
         modelState.createCurrentShowcaseData({ fasadeId, productId, fasadeNdx });
         modelState.createCurrentPatinaData({ fasadeId, productId });
+        modelState.createCurrentPackageData({ fasadeId });
         modelState.createCurrentGlassData({ fasadeId, productId });
         modelState.createCurrentFasadeTypesData({ fasadeId, productId });
     }

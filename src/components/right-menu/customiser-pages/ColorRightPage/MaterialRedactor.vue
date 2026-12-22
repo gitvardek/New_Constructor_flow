@@ -12,12 +12,13 @@ import {
 import { useModelState } from "@/store/appliction/useModelState";
 import { useAppData } from "@/store/appliction/useAppData";
 
-import { TFasadeItem, TFasadeProp, TTotalProps } from "@/types/types";
+import { TFasadeItem, TFasadeProp, TTotalProps, type TPackageItem } from "@/types/types";
 
 import ConfigurationOption from "./ConfigurationOption.vue";
 import SurfaceRedactor from "./SurfaceRedactor.vue";
 import MillingRedactor from "./MillingRedactor.vue";
 import ColorRedactor from "./ColorRedactor.vue";
+import PackageRedactor from "./PackageRedactor.vue";
 import PatinaRedactor from "./PatinaRedactor.vue";
 import GlassRedactor from "./GlassRedactor.vue";
 import ShowcaseRedactor from "./ShowcaseRedactor.vue";
@@ -96,7 +97,7 @@ const {
   resetOptionsState,
 } = useFasadeOptionsState();
 // Слоты опций: { list, exists, current }. Не заменяются при сбросе, поэтому деструктуризация безопасна
-const { milling, palette, patina, glass, showcase } = fasadeOptions;
+const { milling, palette, patina, glass, showcase, package: packaging } = fasadeOptions;
 
 const {
   fasadeTypesList,
@@ -178,6 +179,7 @@ const applyMaterialOptions = (data: TSurfaceSelection) => {
       material: data,
       isShowcase,
       resetColor: RESET_COLOR,
+      packageId: FASADE_PROPS[props.tabIndex].PACKAGE,
     });
 
   applyOptionsPatch(patch);
@@ -203,6 +205,7 @@ const getCurrentOptionLists = () => ({
   milling: modelState.getCurrentMillingData,
   palette: modelState.getCurrentPaletteData,
   patina: modelState.getCurrentPatinaData,
+  package: modelState.getCurrentPackageData,
   glass: modelState.getCurrentGlassData,
   showcase: modelState.getCurrentShowcaseData,
 });
@@ -293,6 +296,11 @@ const onSelectPalette = (data) => {
   commands.changePaletteColor(data.ID);
 };
 
+const onSelectPackage = (item: TPackageItem | null) => {
+  packaging.current = item ? toImageView(item) : {};
+  commands.setPackage(item?.ID ?? null);
+};
+
 const onSelectPatina = (data) => {
   patina.current = data;
   commands.applyPatina(data.ID);
@@ -369,6 +377,11 @@ const deleteSelectedOptions = (type: String) => {
     const firstColor = Object.values(palette.list)[0];
     commands.changePaletteColor(firstColor.ID);
     palette.current = toColorView(firstColor);
+  }
+
+  if (type === "package") {
+    onSelectPackage(null);
+    return;
   }
 
   if (type === "patina") {
@@ -472,6 +485,7 @@ const prepareData = () => {
     fasadeSize: trueSize,
   });
   modelState.createCurrentPatinaData({ fasadeId: COLOR, productId: pid });
+  modelState.createCurrentPackageData({ fasadeId: COLOR });
   modelState.createCurrentGlassData({ fasadeId: COLOR, productId: pid });
   modelState.createCurrentShowcaseData({
     fasadeId: COLOR,
@@ -511,6 +525,7 @@ const prepareData = () => {
       MILLING: millingId,
       PALETTE,
       PATINA: patinaId,
+      PACKAGE: fasadeProps.PACKAGE,
       GLASS,
       SHOWCASE,
       ALUM,
@@ -579,9 +594,10 @@ onBeforeUnmount(() => {
       <ConfigurationOption :type="'surface'" :data="surface.current" @choose-option="setCurrentEditableOption"
         @delete-choise="deleteSelectedOptions" />
 
-      <!-- Опции полотна в порядке FASADE_OPTION_KEYS: фрезеровка, палитра, патина, стекло, витрина -->
+      <!-- Опции полотна в порядке FASADE_OPTION_KEYS: фрезеровка, палитра, патина, стекло, витрина, упаковка -->
       <template v-for="key in FASADE_OPTION_KEYS" :key="key">
         <ConfigurationOption v-if="fasadeOptions[key].exists" :type="key" :data="fasadeOptions[key].current"
+          :disable-delete-choice="key === 'package' && fasadeProps?.PACKAGE == null"
           :additionalClass="key === 'patina' ? millingStatus : undefined" @choose-option="setCurrentEditableOption"
           @delete-choise="deleteSelectedOptions" />
       </template>
@@ -606,6 +622,9 @@ onBeforeUnmount(() => {
 
     <PatinaRedactor v-if="currentEditableOption === 'patina'" :patinaList="patina.list"
       :selectedId="fasadeProps?.PATINA" @select_patina="onSelectPatina" />
+
+    <PackageRedactor v-if="currentEditableOption === 'package' && packaging.exists"
+      :items="packaging.list" :selected-id="fasadeProps?.PACKAGE" @select="onSelectPackage" />
 
     <GlassRedactor v-if="currentEditableOption === 'glass'" :glassList="glass.list" :selectedId="fasadeProps?.GLASS"
       @select_glass="onSelectGlass" />

@@ -1,4 +1,5 @@
 //@ts-nocheck
+import { PACKAGE_ENABLED } from "@/config/featureFlags";
 import { IBasket, IBasketFacade } from "@/types/basket";
 import { TTotalProps, PLINTH_ACTIONS } from "@/types/types";
 import { useAppData } from "@/store/appliction/useAppData"
@@ -37,6 +38,7 @@ function createFacadeProps(objProps: any): IBasketFacade[] {
       if (fp.ALUM != null) result.ALUM = fp.ALUM;
       if (fp.GLASS != null) result.GLASS = fp.GLASS;
       if (fp.PATINA != null) result.PATINA = fp.PATINA;
+      if (PACKAGE_ENABLED && fp.PACKAGE != null) result.PACKAGE = fp.PACKAGE;
       if (fp.TYPE != null) result.TYPE = fp.TYPE;
       if (fp.HANDLES != null) result.HANDLES = { ID: fp.HANDLES.id };
       if (fp.SIZES != null) result.SIZES = fp.SIZES;
@@ -294,7 +296,7 @@ function creatSectionFilling(arr: any[] | null | undefined, drawerFasades: any[]
 
     if (!data.fasade) return false
 
-    const { COLOR, GLASS, MILLING, PALETTE, PATINA } = data.fasade.material
+    const { COLOR, GLASS, MILLING, PALETTE, PATINA, PACKAGE } = data.fasade.material
 
 
     if (COLOR === 7397) {
@@ -302,7 +304,7 @@ function creatSectionFilling(arr: any[] | null | undefined, drawerFasades: any[]
     }
 
     const extras = Object.fromEntries(
-      Object.entries({ GLASS, MILLING, PALETTE, PATINA }).filter(([, value]) => value)
+      Object.entries({ GLASS, MILLING, PALETTE, PATINA, PACKAGE: PACKAGE_ENABLED ? PACKAGE : null }).filter(([, value]) => value)
     )
 
 
@@ -424,6 +426,7 @@ function convertModuleToLegacyFormat(newModuleObject) {
       legacyProps[`FASADE${count}`] = {
         [index]: el.COLOR
       }
+      if (PACKAGE_ENABLED && el.PACKAGE != null) legacyProps[`PACKAGE${count}`] = { [index]: el.PACKAGE };
     })
   }
 
@@ -517,6 +520,10 @@ function convertModuleToLegacyFormat(newModuleObject) {
               result[fasadesMillingKey][doorNumber] = {};
             }
             result[fasadesMillingKey][doorNumber][fasId] = fasade.material.MILLING;
+          }
+          if (PACKAGE_ENABLED && fasade.material.PACKAGE != null) {
+            const packages = legacyProps[`PACKAGE${sectionNumber}`] ??= {};
+            (packages[doorNumber] ??= {})[fasId] = fasade.material.PACKAGE;
           }
           if (fasade.material.PATINA) {
             if (!result[fasadesPattinaKey]) {
@@ -624,6 +631,11 @@ function convertModuleToLegacyFormat(newModuleObject) {
             result[fasadesMillingKey] = {};
           }
           result[fasadesMillingKey][index] = fasade.material.MILLING;
+        }
+
+        if (PACKAGE_ENABLED && fasade.material.PACKAGE != null) {
+          const packages = legacyProps[`PACKAGE${sectionNumber}`] ??= {};
+          packages[index] = fasade.material.PACKAGE;
         }
 
         if (fasade.material.PATINA) {
@@ -1275,6 +1287,10 @@ export function updateGlobalData() {
 
 // Определения свойств (перенесено из Angular кода)
 export const propsLabel = {
+  ...(PACKAGE_ENABLED ? Object.fromEntries(["", "1", "2", "3", "4", "5"].map(section => [
+    "PACKAGE" + section,
+    { type: "PACKAGE", val: "int", NAME: section ? "Упаковка " + section : "Упаковка", SORT: 1850 },
+  ])) : {}),
 
   COLOR: { type: "COLOR", val: "int", NAME: "Цвет", SORT: 300 },
   MODULECOLOR: { type: "FASADE", val: "int", NAME: "Цвет корпуса", SORT: 300 },

@@ -136,6 +136,7 @@ export const useFasadeEditor = ({ getEngine, getModule }: UseFasadeEditorOptions
         if (palette) currentFasadeMaterial.value.data["PALETTE"] = palette;
 
         if (type === "COLOR") {
+            engine?.MODEL_STATE.syncFasadePackage(currentFasadeMaterial.value.data);
             currentFasadeMaterial.value.data["ALUM"] = alum;
             if (currentFasadeMaterial.value.data[type] === engine?.CONST.NO_FASADE_ID)
                 currentFasadeMaterial.value.data["MANUAL_NO_FASADE"] = true;

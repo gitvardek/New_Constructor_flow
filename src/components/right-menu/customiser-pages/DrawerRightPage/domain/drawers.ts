@@ -1,16 +1,7 @@
+import { DRAWERS_ENABLED } from "@/config/featureFlags"
 import type { TDrawerConfigItem, TDrawersData } from "@/types/types"
 
 type NumStr = number | string
-
-/**
- * Флаг фичи «выдвижные ящики стандартных модулей». Выключен — приложение ведёт себя
- * как до её появления: нет кнопки и панели ящиков, CONFIG.DRAWERS не создаётся и не
- * синхронизируется, ящики в 3D не красятся, DRAWERS не попадает в корзину и заказ.
- * Единственный переключатель фичи: все её точки входа идут через isDrawersEnabled()
- */
-
-// Тип задан явно: иначе TS сужает флаг до литерала false и считает код фичи мёртвым
-const DRAWERS_ENABLED: boolean = false
 
 export const isDrawersEnabled = (): boolean => DRAWERS_ENABLED
 

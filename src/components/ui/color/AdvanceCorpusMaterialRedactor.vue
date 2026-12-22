@@ -15,6 +15,8 @@ import { useAppData } from "@/store/appliction/useAppData";
 import { useUMEditorModel, useUMEngineStorage } from "@/components/UMconstructor/ts/umEngineContext.ts";
 
 import MillingRedactor from "@/components/right-menu/customiser-pages/ColorRightPage/MillingRedactor.vue";
+import PackageRedactor from "@/components/right-menu/customiser-pages/ColorRightPage/PackageRedactor.vue";
+import type { TPackageItem } from "@/types/types";
 import PatinaRedactor from "@/components/right-menu/customiser-pages/ColorRightPage/PatinaRedactor.vue";
 import GlassRedactor from "@/components/right-menu/customiser-pages/ColorRightPage/GlassRedactor.vue";
 import ConfigurationOption from "@/components/right-menu/customiser-pages/ColorRightPage/ConfigurationOption.vue";
@@ -26,6 +28,8 @@ import LoopPositionSelect from "@/components/ui/direction/LoopPositionSelect.vue
 import ShowcaseRedactor from "@/components/right-menu/customiser-pages/ColorRightPage/ShowcaseRedactor.vue";
 import {
   FASADE_OPTION_KEYS,
+  resolvePackageOption,
+  toImageView,
   getDefaultPatinaForMilling,
   resolveShowcaseRepair
 } from "@/components/right-menu/customiser-pages/ColorRightPage/domain/fasadeOptions";
@@ -111,9 +115,18 @@ const selectedValues = computed(() => props.elementData || currentElementData.va
 
 let currentEditableOption = ref<String>("surface");
 
-const { surface, fasadeOptions, resetOptionsState } = useFasadeOptionsState();
+const { surface, fasadeOptions, applyOptionsPatch, hideOptions, resetOptionsState } = useFasadeOptionsState();
 // Слоты опций: { list, exists, current }. Не заменяются при сбросе, поэтому деструктуризация безопасна
-const { milling, palette, patina, glass, showcase } = fasadeOptions;
+const { milling, palette, patina, glass, showcase, package: packaging } = fasadeOptions;
+
+const updatePackageOption = (fasadeId: number) => {
+  if (!props.isFasade) return;
+
+  modelState.createCurrentPackageData({ fasadeId });
+  applyOptionsPatch({
+    package: resolvePackageOption(modelState.getCurrentPackageData, selectedValues.value?.PACKAGE),
+  });
+};
 
 const fasadeTypesList = ref<Array>([]);
 const isFasadeTypesExist = ref<boolean>(false);
@@ -199,6 +212,7 @@ const onSelectMaterial = (data) => {
 
   surface.selected = true;
   surface.current = data;
+  updatePackageOption(data.ID);
 
   dataOfFasadeType = _FASADE[COLOR] || _COLOR[COLOR];
   haveShowcase = !!SHOWCASE;
@@ -430,6 +444,11 @@ const onSelectPalette = (data) => {
   commands.setPalette(data);
 };
 
+const onSelectPackage = (item: TPackageItem | null) => {
+  packaging.current = item ? toImageView(item) : {};
+  commands.setPackage(item?.ID ?? null);
+};
+
 const onSelectPatina = (data) => {
   patina.current = data;
   commands.setPatina(data);
@@ -466,11 +485,7 @@ const deleteSelectedOptions = (type: String) => {
   if (type == "surface") {
     let { NAME, DETAIL_PICTURE } = _FASADE[7397];
     surface.current = { name: NAME, imgSrc: DETAIL_PICTURE };
-    milling.exists = false;
-    palette.exists = false;
-    patina.exists = false;
-    glass.exists = false;
-    showcase.exists = false;
+    hideOptions();
 
     isFasadeHandleExist.value = false;
     fasadeHandleList.value = {};
@@ -533,6 +548,11 @@ const deleteSelectedOptions = (type: String) => {
     let { ID, NAME, HTML } = Object.values(palette.list)[0];
     commands.setPalette(Object.values(palette.list)[0]);
     palette.current = { name: NAME, hex: HTML };
+  }
+
+  if (type === "package") {
+    onSelectPackage(null);
+    return;
   }
 
   if (type === "patina") {
@@ -630,6 +650,7 @@ const prepareData = () => {
 
   const pid = productId.value;
 
+  updatePackageOption(COLOR);
   modelState.createCurrentPaletteData(COLOR);
 
   if (fasadeData.ATTACH_MILLINGS?.[0] /*&& !product.GLASS[0]*/) {
@@ -833,9 +854,10 @@ onBeforeUnmount(() => {
       <ConfigurationOption :type="'surface'" :data="surface.current" @choose-option="setCurrentEditableOption"
         @delete-choise="deleteSelectedOptions" />
 
-      <!-- Опции полотна в порядке FASADE_OPTION_KEYS: фрезеровка, палитра, патина, стекло, витрина -->
+      <!-- Опции полотна в порядке FASADE_OPTION_KEYS: фрезеровка, палитра, патина, стекло, витрина, упаковка -->
       <template v-for="key in FASADE_OPTION_KEYS" :key="key">
         <ConfigurationOption v-if="fasadeOptions[key].exists" :type="key" :data="fasadeOptions[key].current"
+          :disable-delete-choice="key === 'package' && selectedValues?.PACKAGE == null"
           :additionalClass="key === 'patina' ? millingStatus : undefined" @choose-option="setCurrentEditableOption"
           @delete-choise="deleteSelectedOptions" />
       </template>
@@ -860,6 +882,9 @@ onBeforeUnmount(() => {
 
     <PatinaRedactor v-if="currentEditableOption === 'patina'" :patinaList="patina.list"
       :selectedId="selectedValues?.PATINA" @select_patina="onSelectPatina" />
+
+    <PackageRedactor v-if="currentEditableOption === 'package' && packaging.exists"
+      :items="packaging.list" :selected-id="selectedValues?.PACKAGE" @select="onSelectPackage" />
 
     <GlassRedactor v-if="currentEditableOption === 'glass'" :glassList="glass.list" :selectedId="selectedValues?.GLASS"
       @select_glass="onSelectGlass" />

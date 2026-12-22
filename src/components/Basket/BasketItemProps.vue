@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // @ts-nocheck
+import { PACKAGE_ENABLED } from "@/config/featureFlags";
 import { computed } from "vue";
 import { useAppData } from "@/store/appliction/useAppData";
 import { useConfigStore } from "@/store/appStore/useConfigStore";
@@ -23,7 +24,7 @@ const props = defineProps<Props>();
 const appDataStore = useAppData();
 const { isFeedbackProject, getArticleByFasadId } = useConfigStore();
 
-const SEGMENTED_PROP_TYPES = ["GLASS", "MILLING", "PATINA", "PALETTE"];
+const SEGMENTED_PROP_TYPES = ["GLASS", "MILLING", "PATINA", "PACKAGE", "PALETTE"];
 
 // Получаем данные из store
 const appData = computed(() => appDataStore.getAppData);
@@ -187,6 +188,7 @@ const getTypeName = (
   // Получаем имя из store данных
   // console.log('data', appData.value, type, value, mainType);
 
+  if (type === "PACKAGE") return getPackageName(value);
   if (value && typeof value === "object" && value.NAME) {
     return value.NAME;
   }
@@ -301,6 +303,9 @@ const normalizeSegmentedProps = (props: any) => {
   return result;
 };
 
+const getPackageName = (id: string | number) =>
+  PACKAGE_ENABLED && id ? appData.value.PACKAGE_FOR_FASADE?.PACKAGE_DESC?.[id]?.NAME ?? `Упаковка ${id}` : "";
+
 const getGlassName = (id: any) => {
   // Получаем название стекла из store данных
   if (appData.value && appData.value.GLASS && appData.value.GLASS[id]) {
@@ -367,7 +372,7 @@ const renderDescription = computed(() => {
         return `${table ?? ""} ${PROFILE ?? ""} ${KROMKA ?? ""}`;
       }
 
-      return `${color ?? ""} ${pallette ?? ""} ${patina ?? ""} ${glass ?? ""} ${milling ?? ""}`;
+      return `${color ?? ""} ${pallette ?? ""} ${patina ?? ""} ${glass ?? ""} ${milling ?? ""} ${getPackageName(value.PACKAGE)}`.trimEnd();
     };
 
     if (data.DOORS) {
@@ -478,6 +483,7 @@ const renderDescription = computed(() => {
           ![
             "MILLING",
             "PATINA",
+            "PACKAGE",
             "PALETTE",
             "GLASS",
             "TYPE",
@@ -494,7 +500,7 @@ const renderDescription = computed(() => {
             if (key !== "UM_MECHANIZM") {
               value.forEach((el) => {
                 items.push({
-                  key: appData.value["CATALOG"]["PRODUCTS"][el.ID]?.NAME ?? "",
+                  key: [appData.value["CATALOG"]["PRODUCTS"][el.ID]?.NAME, getPackageName(el.FASADE?.fasade?.PACKAGE)].filter(Boolean).join(" — "),
                   value: el.VALUE || "",
                 });
               });
@@ -527,10 +533,10 @@ const renderDescription = computed(() => {
       }
 
       if (getPropDefinition(key)?.NAME && isObject(value)) {
-        // Стекло приходит по-дверно: GLASS1 = { дверь: { сегмент: id } }, а у дверей-купе
-        // индекс плоский. Названия лежат в appData.GLASS, а не в CATALOG, поэтому общая
-        // ветка ниже его не разбирает
-        if (getPropDefinition(key)?.type === "GLASS") {
+        // У секций значения вложены по дверям и сегментам, у дверей-купе индекс плоский.
+        const propType = getPropDefinition(key)?.type;
+        if (propType === "GLASS" || propType === "PACKAGE") {
+          const getName = propType === "PACKAGE" ? getPackageName : getGlassName;
           const segmentsOf = (source) =>
             isObject(source) || Array.isArray(source) ? Object.entries(source) : null;
 
@@ -538,12 +544,12 @@ const renderDescription = computed(() => {
             const segments = segmentsOf(doorData);
 
             if (segments) {
-              for (const [segmentNumber, glassId] of segments) {
-                if (!glassId) continue;
+              for (const [segmentNumber, segmentId] of segments) {
+                if (!segmentId) continue;
 
                 result.push({
                   key: getPropDefinition(key)?.NAME,
-                  value: ` дверь ${doorNumber} часть ${+segmentNumber + 1} : ${getGlassName(glassId)}`,
+                  value: ` дверь ${doorNumber} часть ${+segmentNumber + 1} : ${getName(segmentId)}`,
                 });
               }
               continue;
@@ -553,7 +559,7 @@ const renderDescription = computed(() => {
 
             result.push({
               key: getPropDefinition(key)?.NAME,
-              value: ` часть ${+doorNumber + 1} : ${getGlassName(doorData)}`,
+              value: ` часть ${+doorNumber + 1} : ${getName(doorData)}`,
             });
           }
         }
@@ -565,7 +571,7 @@ const renderDescription = computed(() => {
           key !== "TOPFASADECOLOR" &&
           key !== "BACKWALL" &&
           key !== "DOORS" &&
-          getPropDefinition(key)?.type !== "GLASS"
+          propType !== "GLASS" && propType !== "PACKAGE"
         ) {
           const dictionary = appData.value[getPropDefinition(key)?.type];
 
@@ -702,6 +708,9 @@ const renderDescription = computed(() => {
                   propVal.FASADE.fasade.GLASS
                 ">
                   Стекло: {{ getGlassName(propVal.FASADE.fasade.GLASS) }}
+                </p>
+                <p v-if="PACKAGE_ENABLED && propVal.FASADE?.fasade?.PACKAGE">
+                  Упаковка: {{ getPackageName(propVal.FASADE.fasade.PACKAGE) }}
                 </p>
               </template>
             </span>
@@ -912,8 +921,7 @@ const renderDescription = computed(() => {
   <div class="basket-item__props" v-else>
 
     <div style="list-style: none"
-      v-for="(propValue, propKey) in renderDescription(normalizeSegmentedProps(item?.product.PROPS))"
-      :key="propKey">
+      v-for="(propValue, propKey) in renderDescription(normalizeSegmentedProps(item?.product.PROPS))" :key="propKey">
       <div v-if="Array.isArray(propValue.value)">
         <span class="basket-item__props-lable">{{ propValue.key }}:</span>
         <div class="basket-item__props-block__lables" style="list-style: none" v-for="(value, i) in propValue.value"

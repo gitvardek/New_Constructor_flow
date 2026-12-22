@@ -125,6 +125,7 @@ export const useFillingFasadeEditor = ({ getEngine, getModule }: UseFillingFasad
         if (palette) currentFasadeMaterial.value.data["PALETTE"] = palette;
 
         if (type === "COLOR") {
+            getEngine()?.MODEL_STATE.syncFasadePackage(currentFasadeMaterial.value.data);
             if (currentFasadeMaterial.value.data[type] === getEngine()?.CONST.NO_FASADE_ID)
                 currentFasadeMaterial.value.data["MANUAL_NO_FASADE"] = true;
             else delete currentFasadeMaterial.value.data["MANUAL_NO_FASADE"];

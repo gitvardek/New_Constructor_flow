@@ -371,6 +371,7 @@ export class MeshEvents extends BuildersHelper {
         const isNewMaterial = fasadeProp.COLOR != data.ID;
 
         fasadeProp.COLOR = data.ID
+        this.modelState.syncFasadePackage(fasadeProp);
         if (fasadeProp.MANUAL_NO_FASADE)
             delete fasadeProp.MANUAL_NO_FASADE
 
@@ -549,6 +550,7 @@ export class MeshEvents extends BuildersHelper {
             // Полотно: COLOR, ALUM и пересборка фасада. Внутри уже применяются палитра,
             // текстура или алюминий, а на витринной позиции — рамка витрины
             await this.catchFasadeChange({ data: material, fasadeNdx: ndx, mesh: product });
+            this.modelState.syncFasadePackage(fasadeProp, source);
 
             // Витрина источника — только на витринной позиции и не под алюминием:
             // у остальных фасадов витрины нет (FasadeBuilder держит SHOWCASE = null)

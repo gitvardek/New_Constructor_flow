@@ -1,3 +1,6 @@
+import type { TPackageData, TPackageItem } from "@/types/types";
+import { PACKAGE_ENABLED } from "@/config/featureFlags";
+
 /**
  * Правила доступности опций фасада и их значений по умолчанию.
  * Чистые функции: без Vue, стора и событий сцены — на входе данные, на выходе
@@ -5,7 +8,7 @@
  */
 
 /** Опции фасада, набор которых зависит от выбранного полотна */
-export type TFasadeOptionKey = "milling" | "palette" | "patina" | "glass" | "showcase";
+export type TFasadeOptionKey = "milling" | "palette" | "patina" | "glass" | "showcase" | "package";
 
 /** Выбранное значение для ConfigurationOption: картинка (imgSrc) или цвет палитры (hex) */
 export type TOptionView = {
@@ -36,9 +39,10 @@ export type TFasadeOptionLists = {
     patina: any[];
     glass: any[];
     showcase: any[];
+    package: TPackageItem[];
 };
 
-export const FASADE_OPTION_KEYS: TFasadeOptionKey[] = ["milling", "palette", "patina", "glass", "showcase"];
+export const FASADE_OPTION_KEYS: TFasadeOptionKey[] = ["milling", "palette", "patina", "glass", "showcase", "package"];
 
 /** Признак алюминиевого полотна в поле MATERIAL */
 const ALUM_MATERIAL = "Alum";
@@ -56,6 +60,24 @@ export const toColorView = (item: { NAME: string; HTML: string }): TOptionView =
 });
 
 const findById = (list: any[] | undefined, id: string | number) => list?.find((item) => item.ID == id);
+
+/** Упаковка зависит только от полотна. В конфиге храним числовой ID. */
+export const resolvePackageId = (
+    data: TPackageData,
+    color: number | string,
+    packageId?: number | string | null,
+): number | null => {
+    if (!PACKAGE_ENABLED || packageId == null) return null;
+
+    const id = Number(packageId);
+    return data.FASADE_LIST?.[color]?.some(value => Number(value) === id) ? id : null;
+};
+
+/** При смене полотна и открытии редактора сохраняем совместимый выбор без автоподстановки. */
+export const resolvePackageOption = (list: TPackageItem[], packageId?: number | null): TFasadeOptionSlot => {
+    const item = packageId == null ? undefined : findById(list, packageId);
+    return { list, exists: list.length > 0, current: item ? toImageView(item) : {} };
+};
 
 // ─── Смена фрезеровки ─────────────────────────────────────────────────────────
 
@@ -149,6 +171,7 @@ type TMaterialSelectContext = {
     isShowcase: boolean;
     /** RESET_COLOR фасада — полотно, для которого витрина не предлагается */
     resetColor: number | null;
+    packageId?: number | null;
 };
 
 type TMaterialSelectResult = {
@@ -168,6 +191,7 @@ export const resolveOptionsOnMaterialSelect = ({
     material,
     isShowcase,
     resetColor,
+    packageId,
 }: TMaterialSelectContext): TMaterialSelectResult => {
     const isAlum = material.material?.includes(ALUM_MATERIAL);
 
@@ -207,6 +231,7 @@ export const resolveOptionsOnMaterialSelect = ({
         },
         palette: palettePatch,
         patina: patinaPatch,
+        package: resolvePackageOption(lists.package, packageId),
         glass: {
             list: lists.glass,
             exists: glassExists,
@@ -231,6 +256,7 @@ type TConfigRestoreContext = {
         MILLING: number | null;
         PALETTE: number | null;
         PATINA: number | null;
+        PACKAGE?: number | null;
         GLASS: number | null;
         SHOWCASE: number | null;
         ALUM: unknown;
@@ -264,7 +290,9 @@ export const resolveOptionsFromConfig = ({
     noFasadeId,
 }: TConfigRestoreContext): TConfigRestoreResult => {
     const { MILLING, PALETTE, PATINA, GLASS, SHOWCASE, ALUM, COLOR } = fasadeProps;
-    const patch: TFasadeOptionsPatch = {};
+    const patch: TFasadeOptionsPatch = {
+        package: resolvePackageOption(lists.package, fasadeProps.PACKAGE),
+    };
 
     const millingExists = lists.milling.length > 0;
 

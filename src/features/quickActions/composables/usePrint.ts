@@ -1,3 +1,4 @@
+import { PACKAGE_ENABLED } from "@/config/featureFlags";
 import { useScreenshotsStore, IScreenshot } from "@/features/store/screenshotsStore/screenshotsStore";
 import { useBasketStore } from "@/store/appStore/useBasketStore";
 import { useRoomState } from "@/store/appliction/useRoomState";
@@ -120,6 +121,7 @@ export const usePrint = () => {
             if (fasade.PALETTE) rows.push(`Палитра ${n}: ${appData?.PALETTE?.[fasade.PALETTE]?.NAME || fasade.PALETTE}`);
             if (fasade.GLASS) rows.push(`Стекло ${n}: ${appData?.GLASS?.[fasade.GLASS]?.NAME || fasade.GLASS}`);
             if (fasade.PATINA) rows.push(`Патина ${n}: ${appData?.PATINA?.[fasade.PATINA]?.NAME || fasade.PATINA}`);
+            if (PACKAGE_ENABLED && fasade.PACKAGE) rows.push(`Упаковка ${n}: ${appData?.PACKAGE_FOR_FASADE?.PACKAGE_DESC?.[fasade.PACKAGE]?.NAME || fasade.PACKAGE}`);
             if (fasade.HANDLES) {
               // console.log(fasade.HANDLES, '<<<<HANDLES>>>>')
 
@@ -225,6 +227,8 @@ export const usePrint = () => {
           ['PATINA', 'Патина', appData?.PATINA],
           ['GLASS', 'Стекло', appData?.GLASS],
         ];
+
+        if (PACKAGE_ENABLED) sectionMaterials.push(["PACKAGE", "Упаковка", appData?.PACKAGE_FOR_FASADE?.PACKAGE_DESC]);
 
         for (let i = 1; i <= 10; i++) {
           sectionMaterials.forEach(([key, label, dict]) => {

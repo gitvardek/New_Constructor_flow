@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { PACKAGE_ENABLED } from "@/config/featureFlags";
 import { useEventBus } from "@/store/appliction/useEventBus";
 import { useConversationActions } from "../../../actions/useConversationActions";
 import { useHandlesAction } from "../../FigureRightPage/Handles/useHandlesAction";
@@ -49,6 +50,10 @@ export const useUMFasadeCommands = ({
 
     const setPalette = (value) => {
         sendToCell(value, "PALETTE");
+    };
+
+    const setPackage = (id: number | null) => {
+        if (PACKAGE_ENABLED) sendToCell(id, "PACKAGE");
     };
 
     const setPatina = (value) => {
@@ -119,6 +124,7 @@ export const useUMFasadeCommands = ({
         setMillingType,
         setPalette,
         setPatina,
+        setPackage,
         setGlass,
         setShowcase,
         setType,

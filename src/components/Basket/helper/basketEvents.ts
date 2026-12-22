@@ -56,6 +56,7 @@ const eventsMap = [
     'A:GlobalParamsSelect',
     "A:ChangeShowcaseMilling",
     "A:ChangeShowcasePatina",
+    "A:ChangeFasadePackage",
     "A:ChangeShowcase",
     "A:ChangeTableTop"
 

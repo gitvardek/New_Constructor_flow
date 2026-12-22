@@ -28,6 +28,7 @@ let title = computed(() => {
     milling: "Тип фрезеровки",
     palette: "Цвет покрытия",
     patina: "Цвет патины",
+    package: "Упаковка",
     glass: "Цвет стекла",
     Handles: "Ручка",
     showcase: "Витрина",

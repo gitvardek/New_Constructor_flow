@@ -1,10 +1,12 @@
 //@ts-nocheck
+import { PACKAGE_ENABLED } from "@/config/featureFlags";
+import { resolvePackageId } from "@/components/right-menu/customiser-pages/ColorRightPage/domain/fasadeOptions";
 import * as THREE from "three"
 import { FasadeTextAlignAction, TMillingRestrictItem, TDrawersData } from "@/types/types";
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { useAppData } from './useAppData';
-import { TFasadeItem } from "@/types/types";
+import type { TFasadeItem, TFasadeProp, TPackageData, TPackageItem } from "@/types/types";
 import { MILLINGS, additionalMillingKeys, MILLING_HANDLE_KEYS, INTEGRATE_HANDE_EXEPTIONS } from '@/Application/F-millings';
 import { number } from "yup";
 import { UM_PARAMS } from "@/components/UMconstructor/utils/Const.ts";
@@ -106,6 +108,7 @@ export const useModelState = defineStore('ModelState', () => {
     const _WARDROBE_SYSTEM = computed(() => _APP.value.WARDROBE_SYSTEM || [])
     const _SECTIONS = computed(() => _APP.value.CATALOG?.SECTIONS || [])
     const _DRAWERS = computed<TDrawersData>(() => _APP.value.DRAWERS || {})
+    const _PACKAGE = computed<TPackageData>(() => _APP.value.PACKAGE_FOR_FASADE || {})
 
 
     // console.log(_FASADE_SIZE_RESTRICT.value, '=== 🔥 _FASADE_SIZE_RESTRICT 🔥 ===')
@@ -136,6 +139,7 @@ export const useModelState = defineStore('ModelState', () => {
 
     const currentGlassData = ref<number[]>([])
 
+    const currentPackageData = ref<TPackageItem[]>([])
     const currentPatinaData = ref<number[]>([])
 
     const setCurrentModel = (object: THREE.Object3D | any) => {
@@ -791,8 +795,26 @@ export const useModelState = defineStore('ModelState', () => {
     })
 
 
-    /** Патина */
+    /** Упаковка */
+    const createCurrentPackageData = ({ fasadeId }: { fasadeId: number }) => {
+        const { FASADE_LIST, PACKAGE_DESC } = _PACKAGE.value
+        const ids = PACKAGE_ENABLED ? FASADE_LIST?.[fasadeId] ?? [] : []
+        currentPackageData.value = ids.flatMap(id => {
+            const item = PACKAGE_DESC?.[id]
+            return item ? [{ ...item, ID: Number(id) }] : []
+        })
+    }
 
+    const getCurrentPackageData = computed(() => currentPackageData.value)
+
+    // При массовом применении переносим также отсутствие упаковки у источника.
+    const syncFasadePackage = (target: TFasadeProp, source: TFasadeProp = target) => {
+        if (PACKAGE_ENABLED) {
+            target.PACKAGE = resolvePackageId(_PACKAGE.value, target.COLOR, source.PACKAGE)
+        }
+    }
+
+    /** Патина */
     const createCurrentPatinaData = ({ fasadeId, productId }) => {
 
 
@@ -854,6 +876,7 @@ export const useModelState = defineStore('ModelState', () => {
         _SECTIONS,
         _DRAWERS,
         _USLUGI,
+        _PACKAGE,
 
         getModels,
 
@@ -888,6 +911,9 @@ export const useModelState = defineStore('ModelState', () => {
 
         createCurrentPatinaData,
         getCurrentPatinaData,
+        createCurrentPackageData,
+        getCurrentPackageData,
+        syncFasadePackage,
 
         createCurrentModuleData,
         createFlatModuleData,

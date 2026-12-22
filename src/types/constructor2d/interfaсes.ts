@@ -147,6 +147,7 @@ export interface FasadeMaterial {
   MILLING?: number;
   PALETTE?: number;
   PATINA?: number;
+  PACKAGE?: number | null;
   TYPE?: number;
   WINDOW?: number;
   ALUM?: number;

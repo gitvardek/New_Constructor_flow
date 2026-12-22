@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { PACKAGE_ENABLED } from "@/config/featureFlags";
 import { useEventBus } from "@/store/appliction/useEventBus";
 import { useModelState } from "@/store/appliction/useModelState";
 import { INTEGRATE_HANDE_EXEPTIONS } from "@/Application/F-millings";
@@ -127,6 +128,12 @@ export const useFasadeCommands = (getFasadeNdx: () => number, getProductData: ()
         });
     };
 
+    const setPackage = (id: number | null) => {
+        if (!PACKAGE_ENABLED) return;
+        getFasadeProps().PACKAGE = id;
+        eventBus.emit("A:ChangeFasadePackage");
+    };
+
     // ─── Патина ───────────────────────────────────────────────────────────────
 
     /** Запись патины в конфиг без перерисовки */
@@ -177,6 +184,7 @@ export const useFasadeCommands = (getFasadeNdx: () => number, getProductData: ()
         setPalette,
         changePaletteColor,
         setPatina,
+        setPackage,
         applyPatina,
         removePatina,
         changeGlassColor,
