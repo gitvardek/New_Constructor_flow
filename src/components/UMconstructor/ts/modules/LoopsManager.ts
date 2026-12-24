@@ -228,6 +228,7 @@ export default class LoopsManager {
             return !!color && +color !== UM_PARAMS.NO_FASADE_ID
         }
 
+        const sideLoopOffsetY = grid.noBottom ? Number(grid.moduleThickness) : 0
         FASADES.forEach((door, doorKey) => {
             const additional_fasades = []
 
@@ -238,7 +239,7 @@ export default class LoopsManager {
                 additional_fasades.push(fasade)
             })
 
-            let loopsPos = this.calcLoopPositions(additional_fasades, curSection)
+            let loopsPos = this.calcLoopPositions(additional_fasades, curSection, sideLoopOffsetY)
 
             if (loopsPos.length)
                 curSection.loops.push(loopsPos)
@@ -257,7 +258,7 @@ export default class LoopsManager {
         }
     }
 
-    calcLoopPositions(fasades, section) {
+    calcLoopPositions(fasades, section, sideLoopOffsetY = 0) {
 
         const { horizontal, vertical } = this.loopConfig
 
@@ -326,7 +327,9 @@ export default class LoopsManager {
                     }
                 })(),
                 positionX2: top ? section.position.x + fasade.width / 2 - (horizontal.width) : null,
-                positionY: top ? fasade.position.y + height - horizontal.height * 0.5 - this.loopConfig.offsetY : fasade.position.y
+                positionY: top
+                    ? fasade.position.y + height - horizontal.height * 0.5 - this.loopConfig.offsetY
+                    : fasade.position.y + (left || right || isDefault ? sideLoopOffsetY : 0)
 
             }
 
