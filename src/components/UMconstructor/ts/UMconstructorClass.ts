@@ -252,6 +252,7 @@ export default class UMconstructorClass {
                     _module.isRestrictedModule = true
 
                 result = _module
+                this.OPTIONS.syncNoLoops(result, PROPS.CONFIG.OPTIONS)
 
                 if (isSlidingDoors) {
                     let FASADE_PROPS_2 = PROPS.CONFIG.FASADE_PROPS[1]
@@ -359,12 +360,14 @@ export default class UMconstructorClass {
 
                     section.fasades = fasades
                     this.LOOPS.calcLoops(0, _module)
-                    section.loopsSides = { 0: LOOPSIDE["left"] }
+                    if (!_module.noLoops) section.loopsSides = { 0: LOOPSIDE["left"] }
                 }
 
             }
-            else
+            else {
                 result = PROPS.CONFIG.MODULEGRID
+                this.OPTIONS.syncNoLoops(result, PROPS.CONFIG.OPTIONS)
+            }
 
             return result
         }

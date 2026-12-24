@@ -153,7 +153,7 @@ export default class LoopsManager {
             return;
         }
 
-        // Восстанавливаем loopsSide если ранее была активна опция "без петель"
+        // Восстанавливаем loopsSide после снятия опции «Без присадки под петли».
         FASADES.forEach((door, doorKey) => {
             door.forEach((fasade) => {
                 if (fasade.loopsSide === LOOPSIDE.none) {

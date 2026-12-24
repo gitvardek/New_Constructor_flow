@@ -4,6 +4,7 @@ import { useModelState } from "@/store/appliction/useModelState";
 import { useEventBus } from "@/store/appliction/useEventBus";
 import { useMechanism } from "./Mechanism/useMechanism";
 import { useUMEditorContext } from "@/components/UMconstructor/ts/umEngineContext.ts";
+import { NO_HINGE_DRILLING_OPTION } from "@/components/UMconstructor/ts/modules/OptionsManager.ts";
 import { TRootOptionType, TOption, TTotalProps } from "@/types/types";
 import { useExpressions } from "../../../../utils/useExpressions";
 
@@ -35,7 +36,7 @@ export const useOptions = ({ withMechanism = true } = {}) => {
     const cutOptionsTempSize = 20;
     const LOW_MODULE_MIN_HEIGHT = 150
     const LOW_MODULE_MAX_HEIGHT = 249
-    const LOW_MODULE_FORCED_OPTION = [3955910]
+    const LOW_MODULE_FORCED_OPTION = [NO_HINGE_DRILLING_OPTION]
     const LOW_MODULE_HIDDEN_OPTIONS = [5738924]
     const LOW_MODULE_HIDDEN_GROUPS = [548, 549]
     const NO_LOOPS_OPTION = 1795067
@@ -87,7 +88,7 @@ export const useOptions = ({ withMechanism = true } = {}) => {
     }
 
     const syncNoLoops = (options: any[]) => {
-        UM_STORE.noLoops = !!options?.some(opt => +opt.id === NO_LOOPS_OPTION && opt.active)
+        UM_STORE.noLoops = !!options?.some(opt => +opt.id === NO_HINGE_DRILLING_OPTION && opt.active)
     }
 
     const createOptionList = () => {
@@ -183,7 +184,7 @@ export const useOptions = ({ withMechanism = true } = {}) => {
                                 PROPS.CONFIG.BACKWALL = { COLOR: PROPS.CONFIG.MODULE_COLOR, SHOW: true };
                                 UM_STORE.noBottom = false
                                 break;
-                            case 1795067: //Опция без петель
+                            case NO_HINGE_DRILLING_OPTION:
                                 UM_STORE.noLoops = false
                                 break
                             case 4722965:   //Навесной
@@ -220,23 +221,6 @@ export const useOptions = ({ withMechanism = true } = {}) => {
         }
 
         switch (+curOpt.id) {
-            case 3955910: //Опция без присадки под петли
-                if (curOpt.active) {
-                    checkActive(1795067, true)
-                    let noLoopsOption = OPTIONS.find((opt, index) => {
-                        if (+opt.id === 1795067)
-                            return opt;
-                    })
-                    noLoopsOption.disabled = true
-                }
-                else {
-                    let noLoopsOption = OPTIONS.find((opt, index) => {
-                        if (+opt.id === 1795067)
-                            return opt;
-                    })
-                    delete noLoopsOption.disabled
-                }
-                break;
             case 7250452:   //Деревянная царга
                 if (curOpt.active) {
                     PROPS.CONFIG.TSARGA = { TYPE: 'wood', COLOR: PROPS.CONFIG.MODULE_COLOR }
@@ -264,13 +248,8 @@ export const useOptions = ({ withMechanism = true } = {}) => {
                 }
 
                 break;
-            case 1795067: //Опция без петель
-                if (curOpt.active) {
-                    UM_STORE.noLoops = true
-                }
-                else {
-                    UM_STORE.noLoops = false
-                }
+            case NO_HINGE_DRILLING_OPTION:
+                UM_STORE.noLoops = curOpt.active
                 break;
             case 5738924:   //Без дна
                 if (curOpt.active) {
@@ -587,6 +566,9 @@ export const useOptions = ({ withMechanism = true } = {}) => {
     // Проверка на принудительно отключённые опции
     const checkDisabled = (option: TOption, props: TTotalProps) => {
         if (isLowModule(props) && isLowModuleLocked(option)) return true
+
+        // В старых проектах могла сохраниться блокировка от «Без присадки под петли».
+        if (+option.id === NO_LOOPS_OPTION) return false
 
         return +option.id === 8390271
             ? !!(props.CONFIG.LEFTSIDECOLOR?.COLOR || props.CONFIG.RIGHTSIDECOLOR?.COLOR)

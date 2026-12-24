@@ -3,15 +3,27 @@
 import UMconstructorClass from "@/components/UMconstructor/ts/UMconstructorClass.ts";
 import {GridModule} from "@/components/UMconstructor/types/UMtypes.ts";
 
+export const NO_HINGE_DRILLING_OPTION = 3955910
+
 export default class OptionsManager {
     scope: UMconstructorClass
     constructor(scope: UMconstructorClass) {
         this.scope = scope
     }
 
+    syncNoLoops(grid: GridModule, options) {
+        if (!options) return
+        if (options.some(opt => +opt.id === NO_HINGE_DRILLING_OPTION && opt.active)) {
+            grid.noLoops = true
+        } else {
+            delete grid.noLoops
+        }
+    }
+
     checkOptionsChanged(grid: GridModule) {
         const PROPS = this.scope.UM_STORE.getUMData();
 
+        this.syncNoLoops(grid, PROPS.CONFIG.OPTIONS)
         PROPS.CONFIG.OPTIONS?.forEach(option => {
             switch (+option.id) {
                 case 5738924:
@@ -21,14 +33,6 @@ export default class OptionsManager {
                     }
                     else {
                         delete grid.noBottom
-                    }
-                    break;
-                case 1795067: //Опция без петель
-                    if(option.active) {
-                        grid.noLoops = true
-                    }
-                    else {
-                        delete grid.noLoops
                     }
                     break;
                 default:
