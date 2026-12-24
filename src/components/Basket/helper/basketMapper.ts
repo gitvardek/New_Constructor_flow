@@ -1,5 +1,7 @@
 //@ts-nocheck
 import { PACKAGE_ENABLED } from "@/config/featureFlags";
+import LoopsManager from "@/components/UMconstructor/ts/modules/LoopsManager.ts";
+import { NO_HINGE_DRILLING_OPTION, NO_LOOPS_OPTION } from "@/components/UMconstructor/ts/modules/OptionsManager.ts";
 import { IBasket, IBasketFacade } from "@/types/basket";
 import { TTotalProps, PLINTH_ACTIONS } from "@/types/types";
 import { useAppData } from "@/store/appliction/useAppData"
@@ -24,6 +26,7 @@ function createFacadeProps(objProps: any): IBasketFacade[] {
 
   return objProps.CONFIG.FASADE_PROPS
     ? objProps.CONFIG.FASADE_PROPS.map((fp: any, index: number) => {
+      fp ??= {};
 
       const facade = objProps.FASADE[index];
       const trueSize = facade?.object?.userData?.trueSize;
@@ -187,7 +190,7 @@ function generateDoorsSimple(moduleData) {
           // в convertModuleToLegacyFormat. Откат на 1 свёл бы все двери в первую.
           const doorNum = fasade.door ?? doorIndex + 1;
           const segmentNum = fasade.id - 1;
-          const color = fasade.material.COLOR;
+          const color = fasade.material?.COLOR;
 
           if (!DOORS[sectionNum][doorNum]) {
             DOORS[sectionNum][doorNum] = {};
@@ -214,7 +217,7 @@ function generateMechanizmSimple(moduleData) {
         const elem = {}
         const doorNum = fasade.door ?? doorIndex + 1;
         const segmentNum = index;
-        elem.mechanizm = fasade.material.MECHANISM
+        elem.mechanizm = fasade.material?.MECHANISM
         elem.section = sectionNum
         elem.doorNum = doorNum
         elem.segmentNum = segmentNum
@@ -232,17 +235,19 @@ function generateMechanizmSimple(moduleData) {
   return Mechanizm;
 }
 
-function transformLoops(sections, horizont, moduleThickness) {
+function transformLoops({ sections, horizont = 0, moduleThickness = 0 }, schematicLoops = null) {
   const coordsResult = {};
   const sidesResult = {};
   sections.forEach((section, index) => {
     const key = index + 1
-    const sectionKey = section.number.toString();
+    const sectionKey = String(section.number ?? key);
+    const loops = schematicLoops?.[key] ?? section.loops;
 
-    if (section.loops && section.loops.length > 0) {
-      coordsResult[key] = {};
-      sidesResult[key] = {};
-      section.loops.forEach((loopArray, loopKey) => {
+    if (loops?.length) {
+      loops.forEach((loopArray, loopKey) => {
+        if (!loopArray.length) return;
+        coordsResult[key] ??= {};
+        sidesResult[key] ??= {};
         coordsResult[key][loopKey + 1] = loopArray.flatMap(loop => {
           return loop.coords.map(coord => coord - horizont - moduleThickness)
         });
@@ -511,6 +516,7 @@ function convertModuleToLegacyFormat(newModuleObject) {
           }
           result[fasadesHorizontlPositionKey][doorNumber][0] = fasade.position.x;
 
+          if (!fasade.material) return;
 
           if (fasade.material.MILLING) {
             if (!result[fasadesMillingKey]) {
@@ -692,8 +698,13 @@ function convertModuleToLegacyFormat(newModuleObject) {
       // legacyProps[`${fasadesInterTypeKey}`] = result[fasadesInterTypeKey]
     });
 
-    legacyProps[`LOOPS`] = transformLoops(CONFIG.MODULEGRID?.sections, CONFIG.MODULEGRID?.horizont, CONFIG.MODULEGRID?.moduleThickness).coords;
-    legacyProps[`LOOPSSIDE`] = transformLoops(CONFIG.MODULEGRID?.sections).sides;
+    const schematicLoops = legacyProps.OPTION.includes(NO_HINGE_DRILLING_OPTION)
+      && !legacyProps.OPTION.includes(NO_LOOPS_OPTION)
+      ? LoopsManager.getSchematicLoops(CONFIG)
+      : null;
+    const { coords, sides } = transformLoops(CONFIG.MODULEGRID, schematicLoops);
+    legacyProps[`LOOPS`] = coords;
+    legacyProps[`LOOPSSIDE`] = sides;
 
     const sideProfile = CONFIG.MODULEGRID?.profilesConfig?.sideProfile;
 

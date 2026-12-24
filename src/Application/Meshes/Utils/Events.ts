@@ -11,6 +11,8 @@ import { resolveHandleTypeForMilling } from '../MillingsUtils/resolveHandleTypeF
 import { useEventBus } from '@/store/appliction/useEventBus';
 import { DeepDispose } from '@/Application/Utils/DeepDispose';
 import { BuildProduct } from '../BuildProduct';
+import { LoopBuilder } from '../UniversalModuleUtils/LoopBuilder';
+import { NO_HINGE_DRILLING_OPTION, NO_LOOPS_OPTION } from '@/components/UMconstructor/ts/modules/OptionsManager.ts';
 import { useAppData } from '@/store/appliction/useAppData';
 import { useModelState } from "@/store/appliction/useModelState";
 import { useUniformState } from "@/store/appliction/useUniformState";
@@ -1057,6 +1059,19 @@ export class MeshEvents extends BuildersHelper {
 
         const product = this._currentMesh;
         const { FASADE, FASADE_DEFAULT, LEG, CONFIG, PRODUCT } = product.userData.PROPS;
+
+        const affectsHinges = (id: number) => +id === NO_LOOPS_OPTION || +id === NO_HINGE_DRILLING_OPTION
+        if (affectsHinges(ID) || data.disabledOptions?.some(opt => affectsHinges(opt.id))) {
+            const hinges = product.getObjectByName(LoopBuilder.groupName)
+            if (hinges?.parent && CONFIG.LOOPS) {
+                const replacement = this.buildUMProduct.loop_builder.createLoop(
+                    this._PRODUCTS[CONFIG.ID], product.userData.PROPS, hinges.position.y,
+                )
+                hinges.parent.add(replacement)
+                hinges.removeFromParent()
+                this.dispose.clearParent(hinges)
+            }
+        }
 
         if (NAME?.includes('Опоры')) {
             const { width, height, depth } = CONFIG.SIZE_BASE ?? this._PRODUCTS[PRODUCT];

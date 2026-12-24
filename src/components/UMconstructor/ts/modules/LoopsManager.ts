@@ -29,10 +29,11 @@ type TCollisionExclusionRule = {
     condition?: (grid: GridModule) => boolean
 }
 
+
 export default class LoopsManager {
     scope: UMconstructorClass
     private collisionExclusionRules: TCollisionExclusionRule[] = []
-    private readonly loopConfig: T2DLoopParams = {
+    private static readonly loopConfig: T2DLoopParams = {
         vertical: {
             width: 38,
             height: 82
@@ -101,6 +102,13 @@ export default class LoopsManager {
     }
 
     // -----------------------------------------------------------------------------------------------
+    // Материал обязателен только для сегментов разделённого фасада.
+    private static supportsLoops(fasade) {
+        if (!fasade.splitGroup) return true
+        const color = fasade.material?.COLOR
+        return !!color && +color !== UM_PARAMS.NO_FASADE_ID
+    }
+
 
     syncSplitLoopside(
         secIndex: number,
@@ -222,24 +230,9 @@ export default class LoopsManager {
             }
         })
 
-        // Материал не выбран или стоит «без фасада» — сегмента фактически нет
-        const hasFasadeMaterial = (fasade: any) => {
-            const color = fasade?.material?.COLOR
-            return !!color && +color !== UM_PARAMS.NO_FASADE_ID
-        }
-
         const sideLoopOffsetY = grid.noBottom ? Number(grid.moduleThickness) : 0
         FASADES.forEach((door, doorKey) => {
-            const additional_fasades = []
-
-            door.forEach((fasade, key) => {
-                // Проверка только у сегментов с признаком разделения: у обычного фасада
-                // петли считаются как раньше, независимо от материала
-                if (fasade?.splitGroup && !hasFasadeMaterial(fasade)) return
-                additional_fasades.push(fasade)
-            })
-
-            let loopsPos = this.calcLoopPositions(additional_fasades, curSection, sideLoopOffsetY)
+            const loopsPos = LoopsManager.calcLoopPositions(door.filter(LoopsManager.supportsLoops), curSection, sideLoopOffsetY)
 
             if (loopsPos.length)
                 curSection.loops.push(loopsPos)
@@ -258,7 +251,35 @@ export default class LoopsManager {
         }
     }
 
-    calcLoopPositions(fasades, section, sideLoopOffsetY = 0) {
+    // У схемы в 3D и корзины должны совпадать координаты и стороны петель.
+    static getSchematicLoops(config) {
+        const loops = { ...config.LOOPS }
+        const grid = config.MODULEGRID
+        const offsetY = grid?.noBottom ? Number(grid.moduleThickness) : 0
+        grid?.sections?.forEach((section, index) => {
+            if (section.loops?.length) {
+                loops[index + 1] = section.loops
+                return
+            }
+            if (loops[index + 1]?.length || !section.fasades) return
+            loops[index + 1] = section.fasades.map((door, doorIndex) => {
+                // Расчёт меняет сторону и механизм, поэтому работаем с копиями.
+                const fasades = door
+                    .filter(f => !f.error && LoopsManager.supportsLoops(f))
+                    .map(f => ({
+                        ...f,
+                        material: { ...f.material },
+                        loopsSide: f.loopsSide && +f.loopsSide !== LOOPSIDE.none
+                            ? f.loopsSide
+                            : doorIndex === 0 ? LOOPSIDE.left : LOOPSIDE.right,
+                    }))
+                return LoopsManager.calcLoopPositions(fasades, section, offsetY)
+            })
+        })
+        return loops
+    }
+
+    static calcLoopPositions(fasades, section, sideLoopOffsetY = 0) {
 
         const { horizontal, vertical } = this.loopConfig
 

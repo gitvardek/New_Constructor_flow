@@ -170,7 +170,8 @@ export class BuildUniversalModule extends BuildProduct {
             this.adjacency_calculator.calcSubElementsAdditives(PROPS)
         }
 
-        if (CONFIG.LOOPS && Object.keys(CONFIG.LOOPS)?.length) {
+        // Без присадки координаты петель удалены из сетки, но нужна схема по фасадам.
+        if (CONFIG.LOOPS && (MODULEGRID || Object.keys(CONFIG.LOOPS).length)) {
             let loopsMesh = this.loop_builder.createLoop(productInfo, PROPS, baseY)
             total.add(loopsMesh)
         }

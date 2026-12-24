@@ -4,6 +4,7 @@ import UMconstructorClass from "@/components/UMconstructor/ts/UMconstructorClass
 import {GridModule} from "@/components/UMconstructor/types/UMtypes.ts";
 
 export const NO_HINGE_DRILLING_OPTION = 3955910
+export const NO_LOOPS_OPTION = 1795067
 
 export default class OptionsManager {
     scope: UMconstructorClass

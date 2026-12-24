@@ -4,7 +4,7 @@ import { useModelState } from "@/store/appliction/useModelState";
 import { useEventBus } from "@/store/appliction/useEventBus";
 import { useMechanism } from "./Mechanism/useMechanism";
 import { useUMEditorContext } from "@/components/UMconstructor/ts/umEngineContext.ts";
-import { NO_HINGE_DRILLING_OPTION } from "@/components/UMconstructor/ts/modules/OptionsManager.ts";
+import { NO_HINGE_DRILLING_OPTION, NO_LOOPS_OPTION } from "@/components/UMconstructor/ts/modules/OptionsManager.ts";
 import { TRootOptionType, TOption, TTotalProps } from "@/types/types";
 import { useExpressions } from "../../../../utils/useExpressions";
 
@@ -39,7 +39,6 @@ export const useOptions = ({ withMechanism = true } = {}) => {
     const LOW_MODULE_FORCED_OPTION = [NO_HINGE_DRILLING_OPTION]
     const LOW_MODULE_HIDDEN_OPTIONS = [5738924]
     const LOW_MODULE_HIDDEN_GROUPS = [548, 549]
-    const NO_LOOPS_OPTION = 1795067
 
     // Механизмы модуля — по выбранному объекту сцены; у вложенной сессии его нет.
     const mechanismList = withMechanism && !editor.isolated ? createMeckhanizmList() : [];
