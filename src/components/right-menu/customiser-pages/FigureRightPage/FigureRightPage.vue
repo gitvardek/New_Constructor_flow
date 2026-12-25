@@ -4,6 +4,7 @@ import { ref, computed, onBeforeMount } from "vue";
 
 import Handles from "./Handles/Handles.vue";
 import Plinth from "./Plinth/Plinth.vue";
+import { useFigurePlinth } from "./Plinth/useFigurePlinth";
 
 import defaultTab from "@/components/ui/tabs/defaultTab.vue";
 import { Tab } from "@/components/ui/tabs/defaultTab.vue";
@@ -27,6 +28,7 @@ const currentFigure = ref<string | null>("");
 
 const { figureItems, createSurfaceList, createPlinthData } =
   useFigureRightPage();
+const { checkActive } = useFigurePlinth();
 
 const optionsTabChange = ({ tab }: ITabChangeParams) => {
   currentFigure.value = tab.name;
@@ -69,7 +71,7 @@ const filteredFigure = computed(() => {
     </h3>
     <defaultTab :tabs="prepareTabData" @tab-change="optionsTabChange" />
     <Handles :data="filteredFigure" v-if="currentFigure == 'Handles'" />
-    <Plinth :data="filteredFigure" v-if="currentFigure == 'Plinth'" />
+    <Plinth :data="filteredFigure" v-if="currentFigure == 'Plinth'" @change="checkActive" />
   </div>
 </template>
 

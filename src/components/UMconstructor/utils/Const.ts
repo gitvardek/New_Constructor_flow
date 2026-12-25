@@ -38,6 +38,9 @@ export const UM_PARAMS = {
     GLASS_SHELF_MAX_WIDTH: 900//Максимальная ширина секции при которой можно добавить стеклянную полку
 }
 
+export const EMPTY_PLINTH_ID = 70096
+export const PLASTIC_LEG_HEIGHT: Record<number, number> = { 4621238: 100, 4621240: 150 }
+
 export const UM_DRAWERS_IDS = {
     INNER: [15222587], //2166308
     OUTER: [5726092, 6560591],

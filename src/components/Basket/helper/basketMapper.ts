@@ -3,7 +3,8 @@ import { PACKAGE_ENABLED } from "@/config/featureFlags";
 import LoopsManager from "@/components/UMconstructor/ts/modules/LoopsManager.ts";
 import { NO_HINGE_DRILLING_OPTION, NO_LOOPS_OPTION } from "@/components/UMconstructor/ts/modules/OptionsManager.ts";
 import { IBasket, IBasketFacade } from "@/types/basket";
-import { TTotalProps, PLINTH_ACTIONS } from "@/types/types";
+import { TTotalProps } from "@/types/types";
+import { EMPTY_PLINTH_ID } from "@/components/UMconstructor/utils/Const";
 import { useAppData } from "@/store/appliction/useAppData"
 import { useRoomOptions } from "@/components/left-menu/option/roomOptions/useRoomOptons";
 import { useRoomContantData } from '@/store/appliction/useRoomContantData'
@@ -935,7 +936,6 @@ function createPlinthData(filteredData: TTotalProps) {
 
   if (!filteredData) return;
 
-  const emptyPlinthId = 70096
   const plinthLengthDefault = 4000
   const { getGlobalOptions } = useRoomOptions()
   const plinthID = getGlobalOptions?.plinth?.id
@@ -959,7 +959,7 @@ function createPlinthData(filteredData: TTotalProps) {
   const globalWidth = plinth.reduce((total, amount) => total + amount, 0);
   const count = Math.ceil(globalWidth / plinthLengthDefault)
 
-  if (count > 0 && plinthID !== emptyPlinthId) {
+  if (count > 0 && Number(plinthID) !== EMPTY_PLINTH_ID) {
     return {
       PRODUCT: plinthID,
       PROPS: { COLOR: plinthSurfase },

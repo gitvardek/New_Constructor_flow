@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { defineStore, getActivePinia } from "pinia";
-import { TConfig, TTotalProps } from "@/types/types.ts";
+import { TConfig, TTotalProps, TPlinthActions } from "@/types/types.ts";
 import { canvasConfig, constructorMode, GridModule, TSelectedCell } from "@/components/UMconstructor/types/UMtypes.ts";
 
 const defaultCanvas = <canvasConfig>{
@@ -30,6 +30,7 @@ const umStorageSetup = () => {
     const totalWidth = ref<number>(0);
     const totalDepth = ref<number>(0);
     const onHorizont = ref<boolean>(true);
+    const plinthDraft = ref<TPlinthActions | null>(null);
     const onSideProfile = ref<boolean>(false);
     const noBottom = ref<boolean>(false);
     const onWallModule = ref<boolean>(false);
@@ -199,6 +200,7 @@ const umStorageSetup = () => {
         totalWidth.value = 0;
         totalDepth.value = 0;
         onHorizont.value = true;
+        plinthDraft.value = null;
         onSideProfile.value = false;
         noBottom.value = false;
         onWallModule.value = false;
@@ -216,6 +218,7 @@ const umStorageSetup = () => {
         totalWidth,
         totalDepth,
         onHorizont,
+        plinthDraft,
         onSideProfile,
         noBottom,
         onWallModule,

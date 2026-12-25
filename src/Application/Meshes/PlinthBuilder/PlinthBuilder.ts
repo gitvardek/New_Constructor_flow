@@ -1,7 +1,7 @@
 //@ts-nocheck
 import * as THREE from 'three'
 import { TJSONBuilder, TBuildProduct, TSize, TDeepDispose, TEdgeBuilder, IProductFull, TModelData, TPlinthActions } from '@/types/types'
-import { IProduct } from '@/types/interfases'
+import { EMPTY_PLINTH_ID } from '@/components/UMconstructor/utils/Const'
 import { createSurfaceMaterial } from '../Utils/materialPresets'
 
 type TPlinthData = {
@@ -68,9 +68,9 @@ export class PlinthBuilder {
 
     private createPlinthMesh(props: any, plinthActions: TPlinthActions, size: TSize, plinthParent: THREE.Object3D, legsHeight: number) {
 
-        const product: IProductFull = this.buildProduct._PRODUCTS[props.PRODUCT]
         const { id, plinthSurfase } = this.buildProduct.getDefaultOptionsConfig().plinth
-
+        const isUM = !!props.CONFIG.MODULEGRID
+        if (isUM && Number(id) === EMPTY_PLINTH_ID) return
 
         const material = this.createMaterial(plinthSurfase);
         const defaultPlinth = id ?? Object.values(this.buildProduct._PLINTH)[0]
@@ -78,7 +78,7 @@ export class PlinthBuilder {
         const plinthModel = this.buildProduct._MODELS[plinthProd.models[0]];
 
         const startPosition = this.buildProduct.getStartPosition(size);
-        const havePlinth = this.checkHavePLinth(props);
+        const havePlinth = !isUM && this.checkHavePLinth(props);
         const plinthConfigs = this.getPlinthConfigs(size);
         let totalPlinthWidth = 0
         let plinthList = []

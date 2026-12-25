@@ -3,7 +3,7 @@
 
 import "@/components/UMconstructor/styles/UM.scss";
 
-import RailsRightPage from "@/components/right-menu/customiser-pages/RailsRightPage/RailsRightPage.vue";
+import PlinthOptionsView from "./modules/PlinthOptionsView.vue";
 import Options from "@/components/right-menu/customiser-pages/RailsRightPage/Options.vue";
 import UMconstructorClass from "@/components/UMconstructor/ts/UMconstructorClass.ts";
 import { toRefs, ref, onBeforeMount, onBeforeUnmount } from "vue";
@@ -61,6 +61,8 @@ onBeforeUnmount(() => {
         :module="UMconstructor.UM_STORE.getUMGrid()" :objectData="productData" :UMconstructor="UMconstructor"
         @product-reset="UMconstructor.reset" @eccentric-action="handleEccentricAction" />
     </div>
+
+    <PlinthOptionsView />
 
     <div class="UM no-select actions-sections-header">
       <h1>Опции</h1>

@@ -1,35 +1,23 @@
 <script lang="ts" setup>
-//@ts-nocheck
-import { useFigurePlinth } from "./useFigurePlinth";
+defineProps<{ data: Record<string, { value: boolean; label: string }> }>();
+const emit = defineEmits<{ change: [value: boolean, key: string] }>();
 
-const { checkActive } = useFigurePlinth();
-
-
-const props = defineProps({
-  data: {
-    type: Object,
-    required: true,
-  },
-});
-
-const changeValue = (event: InputEvent, key: string) => {
-  const check = event.target!.checked;
-  checkActive(check, key);
+const changeValue = (event: Event, key: string) => {
+  emit("change", (event.target as HTMLInputElement).checked, key);
 };
 </script>
 <template>
   <div class="rails">
     <div
       class="option__checkbox"
-      v-for="(item, key, ndx) in props.data"
-      :key="item.NAME + key"
+      v-for="(item, key) in data"
+      :key="key"
     >
       <label class="control control-checkbox">
-        
         <input
           type="checkbox"
           :checked="item.value"
-          @change="changeValue($event, key, ndx)"
+          @change="changeValue($event, key)"
         />
         <span class="control_indicator"></span>
         <span class="text-lg text-gray-800 font-medium">{{ item.label }}</span>

@@ -772,6 +772,7 @@ export type TPlinthActions = {
 
 type TPlinthAction = {
   value: boolean,
+  label: string,
   modelId: number | null,
   surfaceId: number | null,
 }

@@ -708,24 +708,19 @@ export class BuildersHelper extends GlobalsData {
         // .filter(el => parseInt(el.separated) !== 0);
     }
 
-    public createPlinthParams(models) {
-        // console.log(models)
-
+    public createPlinthParams(models?: number[]) {
         const basePlinth = Object.values(this._PLINTH)[0]
-        const inProdModel = this._MODELS[models[0]]
-        // console.log(inProdModel, 'inProdModel')
-        const jsonPlinth = inProdModel?.json?.plinth
-
-        if (jsonPlinth) {
+        if (models && this._MODELS[models[0]]?.json?.plinth) {
             return {
                 front: { value: true, modelId: basePlinth, surfaceId: null, label: 'Центральный цоколь' },
             }
         }
 
+        const name = models ? 'цоколь' : 'плинтус'
         return {
-            front: { value: true, modelId: basePlinth, surfaceId: null, label: 'Центральный цоколь' },
-            left: { value: false, modelId: basePlinth, surfaceId: null, label: 'Левый цоколь' },
-            right: { value: false, modelId: basePlinth, surfaceId: null, label: 'Правый цоколь' }
+            front: { value: true, modelId: basePlinth, surfaceId: null, label: `Центральный ${name}` },
+            left: { value: false, modelId: basePlinth, surfaceId: null, label: `Левый ${name}` },
+            right: { value: false, modelId: basePlinth, surfaceId: null, label: `Правый ${name}` }
         }
     }
 

@@ -82,6 +82,9 @@ const saveUMData = ({ data, canvasHeight }) => {
   // — см. WardrobeSystem.ts).
   const { key: umGridKey } = getUMGridFromConfig(PROPS.CONFIG)
   PROPS.CONFIG[umGridKey] = tmp_result;
+  if (UMstore.plinthDraft) {
+    PROPS.CONFIG.PLINTH_ACTIONS = cloneUMData(UMstore.plinthDraft)
+  }
   UMstore.setUMCashGrid(tmp_result)
   saveConfigCash(PROPS, true)
 
@@ -207,6 +210,9 @@ const closeUMRedactor = () => {
     const { key: umGridKey } = getUMGridFromConfig(props.product.userData.PROPS.CONFIG)
     props.product.userData.PROPS.CONFIG[umGridKey] = UMstore.getUMCashGrid();
     props.product.userData.PROPS.CONFIG = Object.assign(props.product.userData.PROPS.CONFIG, UMstore.getUMCashConfig());
+  } else if (props.product.userData.PROPS.CONFIG.MODULEGRID && UMstore.getUMCashConfig().OPTIONS) {
+    // После «Сохранить» редактор остаётся открыт. Отменяем последующие правки опций.
+    props.product.userData.PROPS.CONFIG.OPTIONS = UMstore.getUMCashConfig().OPTIONS;
   }
 
   // Вложенные уровни закрываются без проверок: вместе с окном откатывается всё.

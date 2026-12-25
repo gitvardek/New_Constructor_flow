@@ -11,9 +11,8 @@ import {
 import { useSceneState } from "@/store/appliction/useSceneState"
 import { useModelState } from '@/store/appliction/useModelState';
 
-import { UM_PARAMS, WITH_TSARGA, MODULE_TSARGA_OPTIONS, SHELF_PRODUCTS, GLASS_SHELF_THICKNESS } from '@/components/UMconstructor/utils/Const';
+import { UM_PARAMS, WITH_TSARGA, MODULE_TSARGA_OPTIONS, SHELF_PRODUCTS, GLASS_SHELF_THICKNESS, PLASTIC_LEG_HEIGHT } from '@/components/UMconstructor/utils/Const';
 import { BuildProduct } from "../BuildProduct"
-import { _URL } from "@/types/constants";
 import { CSG } from "three-csg-ts";
 import { Brush, Evaluator, SUBTRACTION } from "three-bvh-csg";
 import { TFasadeProp } from "@/types/types";
@@ -81,7 +80,6 @@ export class BuildUniversalModule extends BuildProduct {
         const productId = CONFIG.ID
         const productInfo = this._PRODUCTS[productId];
         const bodyExceptions = this.project.default_overlay_id
-        const activeOptions = [...CONFIG.OPTIONS].filter(opt => opt.active)
 
         PROPS.FASADE = []
         PROPS.FASADE_DEFAULT = []
@@ -116,35 +114,25 @@ export class BuildUniversalModule extends BuildProduct {
         const data = this.createModelData(modelData, PROPS, modelSize);
         const curBodyExceptions = bodyExceptions?.includes(modelData.id)
 
-        let optionsLegs = 0
-        for (let i = 0; i < activeOptions.length; i++) {
-            let option = this._OPTION[+activeOptions[i].id]
+        const legOptions = CONFIG.OPTIONS.filter(opt => PLASTIC_LEG_HEIGHT[opt.id])
+        const plasticLegs = legOptions.find(opt => opt.active)
+        const legsHeight = plasticLegs ? PLASTIC_LEG_HEIGHT[plasticLegs.id] : productInfo.leg_length || 0
 
-            switch (+option.ID) {
-                /*                case 7250452:   //Деревянная царга
-                                    PROPS.CONFIG.TSARGA = {TYPE: 'wood', COLOR: PROPS.CONFIG.MODULE_COLOR}
-                                    break;
-                                case 7250589:   //Металлическая царга
-                                    PROPS.CONFIG.TSARGA = {TYPE: 'metal', COLOR: 79065}
-                                    break;*/
-                //case 4621257:   //Опора регулируемая - не является ножкой этого типа
-                case 4621238:   //Опора 100 мм
-                case 4621240:   //Опора 150 мм
-                    optionsLegs = option.NAME.toLowerCase().includes(150) ? 150 : 100
-                    break;
-                case 5738924:   //Без дна
-                    data.json.items = data.json.items.filter(item => item.id !== 'bottom')
-                    break;
-                default:
-                    break;
-            }
+        if (CONFIG.OPTIONS.some(opt => opt.active && +opt.id === 5738924)) {
+            data.json.items = data.json.items.filter(item => item.id !== 'bottom')
         }
-
-        if (PROPS.CONFIG.EXPRESSIONS['#HORIZONT#'] === 0) {
+        if (CONFIG.EXPRESSIONS['#HORIZONT#'] === 0) {
             data.json.items = data.json.items.filter(item => item.id !== 'plinth')
         }
 
-        const legsHeight = this._PRODUCTS[productId]?.leg_length || optionsLegs
+        const hasPlinth = legOptions.length ? !!plasticLegs : legsHeight > 0
+        if (!hasPlinth) {
+            CONFIG.PLINTH_ACTIONS = {}
+            PROPS.PLINTH_MESH = null
+        } else if (!CONFIG.PLINTH_ACTIONS?.front) {
+            CONFIG.PLINTH_ACTIONS = this.createPlinthParams()
+        }
+
         const baseY = legsHeight * 0.5;
 
         // Сборка частей
@@ -160,7 +148,7 @@ export class BuildUniversalModule extends BuildProduct {
             ? this.leg_builder.buildLegs(PROPS, data, total, legsHeight)
             : null;
 
-        const plinth = legsHeight > 0
+        const plinth = hasPlinth
             ? this.plinth_builder.buildPlinth(PROPS, legsHeight, move)
             : null;
 

@@ -6,6 +6,7 @@ import { useMechanism } from "./Mechanism/useMechanism";
 import { useUMEditorContext } from "@/components/UMconstructor/ts/umEngineContext.ts";
 import { NO_HINGE_DRILLING_OPTION, NO_LOOPS_OPTION } from "@/components/UMconstructor/ts/modules/OptionsManager.ts";
 import { TRootOptionType, TOption, TTotalProps } from "@/types/types";
+import { PLASTIC_LEG_HEIGHT } from "@/components/UMconstructor/utils/Const";
 import { useExpressions } from "../../../../utils/useExpressions";
 
 const mechanism = useMechanism();
@@ -274,6 +275,9 @@ export const useOptions = ({ withMechanism = true } = {}) => {
             syncHorizont(OPTIONS, PROPS)
         }
 
+
+        // Ножки и плинтус УМ попадают в сцену и корзину вместе при сохранении редактора.
+        if (PROPS.CONFIG.MODULEGRID && PLASTIC_LEG_HEIGHT[+id]) return curOpt.active;
 
         const optionData = appData.getAppData.OPTION?.[id] ?? {}
         const emittedOption = { ...optionData, ...(option && typeof option === 'object' ? option : {}) }

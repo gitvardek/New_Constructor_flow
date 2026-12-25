@@ -1073,7 +1073,7 @@ export class MeshEvents extends BuildersHelper {
             }
         }
 
-        if (NAME?.includes('Опоры')) {
+        if (!CONFIG.MODULEGRID && NAME?.includes('Опоры')) {
             const { width, height, depth } = CONFIG.SIZE_BASE ?? this._PRODUCTS[PRODUCT];
             this.changeModelSize({ data: { width, height, depth }, type: 'resize' })
             return
@@ -1595,11 +1595,9 @@ export class MeshEvents extends BuildersHelper {
     //------------------
 
     async changePlinth() {
-        const elType = 'element_down'
-        const elementsList = this.scene.getObjectsByProperty('elementType', elType) /** @Находим все элементы выбранного типа */
-        elementsList.forEach((el: THREE.Object3D) => {
-            this.plinthBuilder.updatePlinth(el)
-        })
+        for (const el of Object.values(this.root._roomManager._roomContant)) {
+            if (el.userData.PROPS?.PLINTH_MESH) this.plinthBuilder.updatePlinth(el)
+        }
     }
 
 
@@ -1823,6 +1821,7 @@ export class MeshEvents extends BuildersHelper {
 
         this.events.off('A:Model-resize', this.onChangeModelSize)
         this.events.off('A:UM-update', this.onUpdateUMModel)
+        this.events.off('A:ChangePlinthColor', this.onChangePlinth)
         this.events.off('A:Toggle-Fasad', this.onToggleFasade)
         this.events.off('A:Delite-Fasad', this.onDeliteFasade)
 
