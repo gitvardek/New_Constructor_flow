@@ -1247,9 +1247,17 @@ export class MeshEvents extends BuildersHelper {
             // занимает не всю номинальную глубину, и номинальные значения
             // разъехались бы с trueSizes, по которым идёт выталкивание из стен.
             if (!isWardrobe) {
+                // rebuiltObb.halfSize.x = data.width * 0.5;
+                // rebuiltObb.halfSize.y = data.height * 0.5;
+                // this.alignObbCenterAxes(this._currentMesh, ['x', 'y'], body.userData.bodyOffset);
+
                 rebuiltObb.halfSize.x = data.width * 0.5;
-                rebuiltObb.halfSize.y = data.height * 0.5;
-                this.alignObbCenterAxes(this._currentMesh, ['x', 'y'], body.userData.bodyOffset);
+
+                this.alignObbCenterAxes(
+                    this._currentMesh,
+                    ['x'],
+                    body.userData.bodyOffset
+                );
             }
             this._currentMesh.userData.obb = rebuiltObb;
         }
