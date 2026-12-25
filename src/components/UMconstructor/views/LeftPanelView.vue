@@ -71,4 +71,13 @@ onBeforeUnmount(() => {
   </div>
 </template>
 
-<style scoped lang="scss"></style>
+<style scoped lang="scss">
+.rails{
+  max-height: 100%;
+  height: 100%;
+  flex: none;
+  display: block;
+  
+}
+
+</style>
