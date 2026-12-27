@@ -28,6 +28,11 @@ export interface IBasket {
 }
 
 export interface IBasketFacade {
+  DIMENSIONS?: {
+    FASADE_WIDTH: number;
+    FASADE_HEIGHT: number;
+    FASADE_DEPTH: number;
+  };
   COLOR: string | null;
   MILLING: string | null;
   PALETTE: string | null;

@@ -4,7 +4,7 @@ import LoopsManager from "@/components/UMconstructor/ts/modules/LoopsManager.ts"
 import { NO_HINGE_DRILLING_OPTION, NO_LOOPS_OPTION } from "@/components/UMconstructor/ts/modules/OptionsManager.ts";
 import { IBasket, IBasketFacade } from "@/types/basket";
 import { TTotalProps } from "@/types/types";
-import { EMPTY_PLINTH_ID } from "@/components/UMconstructor/utils/Const";
+import { EMPTY_PLINTH_ID, UM_PARAMS } from "@/components/UMconstructor/utils/Const";
 import { useAppData } from "@/store/appliction/useAppData"
 import { useRoomOptions } from "@/components/left-menu/option/roomOptions/useRoomOptons";
 import { useRoomContantData } from '@/store/appliction/useRoomContantData'
@@ -23,15 +23,13 @@ const tableTopLengthDefault = 3000
 const CORNER_CABINET_IDS = [2106690, 5766313, 10252974, 11451643, 11451679]
 
 function createFacadeProps(objProps: any): IBasketFacade[] {
-
+  const isStandardModule = !objProps.CONFIG.SECTIONS && !objProps.CONFIG.WARDROBEGRID;
 
   return objProps.CONFIG.FASADE_PROPS
     ? objProps.CONFIG.FASADE_PROPS.map((fp: any, index: number) => {
       fp ??= {};
 
-      const facade = objProps.FASADE[index];
-      const trueSize = facade?.object?.userData?.trueSize;
-
+      const trueSize = objProps.FASADE?.[index]?.object?.userData?.trueSize;
       const result: any = {};
 
       // Добавляем свойства только если они имеют значения
@@ -50,6 +48,18 @@ function createFacadeProps(objProps: any): IBasketFacade[] {
       if (fp.TYPE != null || fp.MILLING_TYPE != null) result.FASADETYPE = fp.TYPE ?? fp.MILLING_TYPE;
       if (fp.MECHANISM != null) result.MECHANISM = fp.MECHANISM;
 
+      if (
+        isStandardModule && fp.COLOR != null && Number(fp.COLOR) !== UM_PARAMS.NO_FASADE_ID &&
+        Number.isFinite(trueSize?.FASADE_WIDTH) &&
+        Number.isFinite(trueSize?.FASADE_HEIGHT) &&
+        Number.isFinite(trueSize?.FASADE_DEPTH)
+      ) {
+        result.DIMENSIONS = {
+          FASADE_WIDTH: trueSize.FASADE_WIDTH,
+          FASADE_HEIGHT: trueSize.FASADE_HEIGHT,
+          FASADE_DEPTH: trueSize.FASADE_DEPTH,
+        };
+      }
 
       // Добавляем SIZE только если есть хотя бы одно измерение
       const size: any = {};

@@ -363,6 +363,8 @@ export class RoomManager extends Room {
             }
         }
 
+        // Корзине нужны только размеры фасадов в порядке CONFIG.FASADE_PROPS.
+        const facades = PROPS.CONFIG.SECTIONS || PROPS.CONFIG.WARDROBEGRID ? [] : PROPS.FASADE;
         const saveData = {
             ...PROPS,
             ARROWS: null,
@@ -370,7 +372,9 @@ export class RoomManager extends Room {
             BODY_DEFAULT: null,
             LEG: [],
             SHELF: [],
-            FASADE: [],
+            FASADE: facades?.map(facade => ({
+                object: { userData: { trueSize: facade?.userData?.trueSize } }
+            })) ?? [],
             FASADE_DEFAULT: [],
             TABLETOP: {},
             DRAWERS: {},
