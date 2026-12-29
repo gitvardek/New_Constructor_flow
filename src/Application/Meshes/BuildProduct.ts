@@ -180,7 +180,9 @@ export class BuildProduct extends BuildersHelper {
                     .then(data => data ? JSON.parse(JSON.stringify(data)) : null)
                     .catch(() => null);
 
-                this.checkOptionsOldDataFormat(loaded_props)
+                if (loaded_props) {
+                    this.restoreLoadedOptions(loaded_props, um_params?.CONFIG.OPTIONS)
+                }
 
                 if (!loaded_props && um_params) {
                     this.resetStartFasades(um_params)
@@ -255,22 +257,29 @@ export class BuildProduct extends BuildersHelper {
         return textures;
     }
 
-    // Проверка на старый формат данных параметра section у опций (в предыдущих итерациях был number, теперь number[])
-    private checkOptionsOldDataFormat(data: TTotalProps) {
-        if (!data) return
+    private restoreLoadedOptions(data: THREETypes.TTotalProps, template?: THREETypes.TOption[]) {
         const { CONFIG } = data
-        if (!CONFIG.OPTIONS) return
+        if (!CONFIG.OPTIONS && !template?.length) return
 
-        const check = CONFIG.OPTIONS.map(el => {
-
-
-            if (!Array.isArray(el.section)) {
-                el.section = [el.section]
+        const options: THREETypes.TOption[] = CONFIG.OPTIONS ?? []
+        for (const option of options) {
+            // В старых проектах section хранился числом.
+            if (!Array.isArray(option.section)) {
+                option.section = [option.section]
             }
+        }
 
-            return el
-        })
-        CONFIG.OPTIONS = check
+        // Добавляем новые опции УМ без автоматического изменения комплектации проекта.
+        if (template?.length) {
+            const ids = new Set(options.map(option => String(option.id)))
+            for (const option of template) {
+                const id = String(option.id)
+                if (ids.has(id)) continue
+                options.push({ ...option, active: false })
+                ids.add(id)
+            }
+        }
+        CONFIG.OPTIONS = options
     }
 
     private resetStartFasades(data: THREETypes.TTotalProps) {
