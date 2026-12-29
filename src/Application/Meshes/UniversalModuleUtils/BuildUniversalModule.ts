@@ -1,5 +1,6 @@
 // @ts-nocheck 
 
+import { syncEcoStraighteners } from "@/components/UMconstructor/utils/ecoStraighteners"
 import * as THREE from 'three'
 import * as THREETypes from "@/types/types"
 import { OBB } from 'three/examples/jsm/math/OBB.js';
@@ -87,6 +88,8 @@ export class BuildUniversalModule extends BuildProduct {
         const modelData = this._MODELS[CONFIG.MODELID]
 
         const MODULEGRID = moduleParams || Object.keys(PROPS.CONFIG.MODULEGRID)?.length ? PROPS.CONFIG.MODULEGRID : false;
+
+        syncEcoStraighteners(PROPS.PRODUCT, CONFIG.OPTIONS, this._OPTION, CONFIG.MODULEGRID)
 
         const size = _size ? _size : MODULEGRID ? {
             width: MODULEGRID.width,

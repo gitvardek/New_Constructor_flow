@@ -1,5 +1,6 @@
 //@ts-nocheck
 
+import { isEcoStraightener, syncEcoStraighteners } from "@/components/UMconstructor/utils/ecoStraighteners"
 import { PACKAGE_ENABLED } from "@/config/featureFlags";
 import * as THREETypes from "@/types/types"
 import { GlobalsData } from "./Globals"
@@ -438,7 +439,7 @@ export class Filters extends GlobalsData {
             return !!calculateFromString(convert)
         }
 
-        let changed = false
+        let changed = syncEcoStraighteners(PROPS.PRODUCT, OPTIONS, this._OPTION, PROPS.CONFIG.MODULEGRID)
         let dropped = true
 
         while (dropped) {
@@ -446,7 +447,7 @@ export class Filters extends GlobalsData {
             const activeIds = OPTIONS.filter(item => item.active).map(item => +item.id)
 
             OPTIONS.forEach(item => {
-                if (!item.active) return
+                if (!item.active || isEcoStraightener(PROPS.PRODUCT, item.id)) return
 
                 const required = this._OPTION[item.id]?.REQUIRED_OPTIONS ?? []
                 const requirementMet = !required.length || required.some(id => activeIds.includes(+id))

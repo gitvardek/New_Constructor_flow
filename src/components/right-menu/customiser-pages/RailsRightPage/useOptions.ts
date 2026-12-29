@@ -1,4 +1,5 @@
 //@ts-nocheck
+import { isEcoStraightener, syncEcoStraighteners } from "@/components/UMconstructor/utils/ecoStraighteners"
 import { useAppData } from "@/store/appliction/useAppData";
 import { useModelState } from "@/store/appliction/useModelState";
 import { useEventBus } from "@/store/appliction/useEventBus";
@@ -91,10 +92,10 @@ export const useOptions = ({ withMechanism = true } = {}) => {
         UM_STORE.noLoops = !!options?.some(opt => +opt.id === NO_HINGE_DRILLING_OPTION && opt.active)
     }
 
-    const createOptionList = () => {
+    const createOptionList = (editorGrid?) => {
 
         const { PROPS } = getCurrentModel().userData;
-        const filtered = filterOptions()
+        const filtered = filterOptions(PROPS, editorGrid)
         let result = checkExeptionOptionForFasade(filtered, PROPS.CONFIG.OPTIONS)
 
         syncNoLoops(PROPS.CONFIG.OPTIONS)
@@ -311,12 +312,13 @@ export const useOptions = ({ withMechanism = true } = {}) => {
         return result
     }
 
-    const filterOptions = (PROPS: TTotalProps = getCurrentModel().userData.PROPS) => {
+    const filterOptions = (PROPS: TTotalProps, grid = PROPS.CONFIG.MODULEGRID) => {
         const data = appData.getAppData
         const options = data.OPTION as Record<string | number, TRootOptionType>
         const optGroup = data.OPTIONS_GROUP
         const curOptions = PROPS.CONFIG.OPTIONS
 
+        syncEcoStraighteners(PROPS.PRODUCT, curOptions, options, grid)
         applyLowModuleRules(curOptions, PROPS)
 
         let filtered = []
@@ -370,6 +372,11 @@ export const useOptions = ({ withMechanism = true } = {}) => {
 
             // Маппим CONTANT, создавая новые объекты с обновленным visible
             const modifiedContant = contant.filter(item => item.ID).map(item => {
+
+                // Комплект выбирается по сетке до копирования опций в список.
+                if (isEcoStraightener(PROPS.PRODUCT, item.ID)) {
+                    return { ...item, disabled: true }
+                }
 
                 let shouldBeVisible;
                 if (!hasMatching) {

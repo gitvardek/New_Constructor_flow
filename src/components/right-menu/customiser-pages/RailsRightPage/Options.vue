@@ -1,10 +1,11 @@
 <script lang="ts" setup>
 //@ts-nocheck
-import { onBeforeMount, onBeforeUnmount, computed, ref, defineProps, withDefaults, nextTick, watch } from "vue";
+import { ecoFacadeRange } from "@/components/UMconstructor/utils/ecoStraighteners"
+import { onBeforeMount, onBeforeUnmount, inject, ref, defineProps, nextTick, watch } from "vue";
 import { useOptions } from "./useOptions";
 import { TRootOptionType } from "@/types/types";
 import { useEventBus } from "@/store/appliction/useEventBus";
-import { useUMEngineStorage } from "@/components/UMconstructor/ts/umEngineContext.ts";
+import { UM_ENGINE_KEY, useUMEngineStorage } from "@/components/UMconstructor/ts/umEngineContext.ts";
 
 interface IProps {
   mechanizmList?: [];
@@ -21,12 +22,13 @@ const { createOptionList, checkActive } = useOptions();
 const eventBus = useEventBus();
 // Внутри редактора УМ — стор его сессии.
 const UM_STORE = useUMEngineStorage();
+const engine = inject(UM_ENGINE_KEY, null);
 const optionList = ref([]);
 
 const createList = () => {
   if (!props.umMechanizm) {
-    const { data } = createOptionList();
-
+    const grid = engine?.UM_STORE.getUMGrid();
+    const { data } = createOptionList(grid?.productID ? grid : undefined);
 
     optionList.value = data;
     return;
@@ -104,6 +106,10 @@ onBeforeMount(() => {
 });
 
 watch(() => UM_STORE.totalHeight, rebuildList);
+if (engine && !props.umMechanizm) {
+  // Деление двери меняет высоты фасадов даже при неизменной высоте корпуса.
+  watch(() => ecoFacadeRange(engine.UM_STORE.getUMGrid()), createList);
+}
 
 onBeforeUnmount(() => {
   eventBus.off("U:Model-resize", rebuildList);
